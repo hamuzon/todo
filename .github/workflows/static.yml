@@ -41,62 +41,64 @@ jobs:
 
       - name: Inject Google Analytics 4 and FQDN normalization
         run: |
-          python3 <<'PY'
-          import os
-          import re
-          from pathlib import Path
+          if [ -z "$GA_MEASUREMENT_ID" ]; then
+            echo "GA_MEASUREMENT_ID is required" >&2
+            exit 1
+          fi
 
-          measurement_id = os.environ.get("GA_MEASUREMENT_ID")
-          if not measurement_id:
-              raise SystemExit("GA_MEASUREMENT_ID is required")
+          found_html=false
+          while IFS= read -r -d '' file; do
+            found_html=true
+            inject_ga=true
+            inject_fqdn=true
+            if grep -q "googletagmanager.com/gtag/js" "$file"; then
+              inject_ga=false
+            fi
+            if grep -q 'hostname.endsWith(".")' "$file"; then
+              inject_fqdn=false
+            fi
+            if [ "$inject_ga" = false ] && [ "$inject_fqdn" = false ]; then
+              continue
+            fi
 
-          head_pattern = re.compile(r"<head\b[^>]*>", re.IGNORECASE)
-          html_files = [
-              path
-              for path in Path(".").rglob("*.html")
-              if not path.name.startswith("google")
-              and ".git" not in path.parts
-          ]
-          if not html_files:
-              raise SystemExit("No eligible HTML files found")
+            if ! grep -qiE '<head[[:space:]>]' "$file"; then
+              echo "No <head> element found in $file" >&2
+              exit 1
+            fi
 
-          for path in html_files:
-              content = path.read_text(encoding="utf-8")
-              head = head_pattern.search(content)
-              if not head:
-                  raise SystemExit(f"No <head> element found in {path}")
+            injection_block=""
+            if [ "$inject_ga" = true ]; then
+              injection_block=$(cat <<EOF
+          <!-- Google tag (gtag.js) -->
+          <script async src="https://www.googletagmanager.com/gtag/js?id=$GA_MEASUREMENT_ID"></script>
+          <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag("js", new Date());
+          gtag("config", "$GA_MEASUREMENT_ID");
+          </script>
+          EOF
+              )
+            fi
+            if [ "$inject_fqdn" = true ]; then
+              if [ -n "$injection_block" ]; then
+                injection_block+=$'\n'
+              fi
+              injection_block+=$(cat <<'EOF'
+          <script>(function(){var url=new URL(window.location.href);if(url.hostname.endsWith(".")){url.hostname=url.hostname.slice(0,-1);window.location.replace(url.href);}})();</script>
+          EOF
+              )
+            fi
 
-              additions = []
-              if "googletagmanager.com/gtag/js" not in content:
-                  additions.extend(
-                      [
-                          "  <!-- Google tag (gtag.js) -->",
-                          f'  <script async src="https://www.googletagmanager.com/gtag/js?id={measurement_id}"></script>',
-                          "  <script>",
-                          "  window.dataLayer = window.dataLayer || [];",
-                          "  function gtag(){dataLayer.push(arguments);}",
-                          "  gtag('js', new Date());",
-                          f"  gtag('config', '{measurement_id}');",
-                          "  </script>",
-                      ]
-                  )
+            INJECTION_BLOCK="$injection_block" perl -0pi -e \
+              's{(<head\b[^>]*>)}{$1 . "\n" . $ENV{INJECTION_BLOCK}}i or die "No <head> element found\n"' \
+              "$file"
+          done < <(find . -type f -name "*.html" ! -name "google*.html" ! -path "./.git/*" -print0)
 
-              if 'url.hostname.endsWith(".")' not in content:
-                  additions.append(
-                      '  <script>const url=new URL(window.location.href);'
-                      'if(url.hostname.endsWith(".")){url.hostname=url.hostname.slice(0,-1);'
-                      "window.location.replace(url.href);}</script>"
-                  )
-
-              if additions:
-                  content = (
-                      content[: head.end()]
-                      + "\n"
-                      + "\n".join(additions)
-                      + content[head.end() :]
-                  )
-                  path.write_text(content, encoding="utf-8")
-          PY
+          if [ "$found_html" = false ]; then
+            echo "No eligible HTML files found" >&2
+            exit 1
+          fi
 
       - name: Remove sensitive files from deployment artifact
         run: |
