@@ -39,30 +39,64 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Inject Google Analytics 4
+      - name: Inject Google Analytics 4 and FQDN normalization
         run: |
-          # google*.html を除外し、既存GA4タグがないHTMLに挿入
-          find . -type f -name "*.html" -not -name "google*.html" \
-            -exec sh -c '
-              for file do
-                if ! grep -q "googletagmanager.com/gtag/js" "$file"; then
-                  sed -i "/<head[^>]*>/a\\
-          <!-- Google tag (gtag.js) -->\\
-          <script async src=\"https://www.googletagmanager.com/gtag/js?id=$GA_MEASUREMENT_ID\"></script>\\
-          <script>\\
-          window.dataLayer = window.dataLayer || [];\\
-          function gtag(){dataLayer.push(arguments);}\\
-          gtag(\"js\", new Date());\\
-          gtag(\"config\", \"$GA_MEASUREMENT_ID\");\\
-          </script>" "$file"
-                fi
-              done
-            ' sh {} +
+          python3 <<'PY'
+          import os
+          import re
+          from pathlib import Path
 
-      - name: Inject FQDN normalization script
-        run: |
-          # 全てのHTMLファイルの<head>直後に挿入
-          find . -type f -name "*.html" -not -name "google*.html" -exec sed -i '/<head[^>]*>/a \  <script>if(window.location.hostname.endsWith(".")){window.location.replace(window.location.href.replace(window.location.hostname,window.location.hostname.slice(0,-1)));}</script>' {} +
+          measurement_id = os.environ.get("GA_MEASUREMENT_ID")
+          if not measurement_id:
+              raise SystemExit("GA_MEASUREMENT_ID is required")
+
+          head_pattern = re.compile(r"<head\b[^>]*>", re.IGNORECASE)
+          html_files = [
+              path
+              for path in Path(".").rglob("*.html")
+              if not path.name.startswith("google")
+              and ".git" not in path.parts
+          ]
+          if not html_files:
+              raise SystemExit("No eligible HTML files found")
+
+          for path in html_files:
+              content = path.read_text(encoding="utf-8")
+              head = head_pattern.search(content)
+              if not head:
+                  raise SystemExit(f"No <head> element found in {path}")
+
+              additions = []
+              if "googletagmanager.com/gtag/js" not in content:
+                  additions.extend(
+                      [
+                          "  <!-- Google tag (gtag.js) -->",
+                          f'  <script async src="https://www.googletagmanager.com/gtag/js?id={measurement_id}"></script>',
+                          "  <script>",
+                          "  window.dataLayer = window.dataLayer || [];",
+                          "  function gtag(){dataLayer.push(arguments);}",
+                          "  gtag('js', new Date());",
+                          f"  gtag('config', '{measurement_id}');",
+                          "  </script>",
+                      ]
+                  )
+
+              if 'url.hostname.endsWith(".")' not in content:
+                  additions.append(
+                      '  <script>const url=new URL(window.location.href);'
+                      'if(url.hostname.endsWith(".")){url.hostname=url.hostname.slice(0,-1);'
+                      "window.location.replace(url.href);}</script>"
+                  )
+
+              if additions:
+                  content = (
+                      content[: head.end()]
+                      + "\n"
+                      + "\n".join(additions)
+                      + content[head.end() :]
+                  )
+                  path.write_text(content, encoding="utf-8")
+          PY
 
       - name: Remove sensitive files from deployment artifact
         run: |
