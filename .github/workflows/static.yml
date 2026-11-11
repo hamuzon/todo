@@ -91,7 +91,7 @@ jobs:
             fi
 
             INJECTION_BLOCK="$injection_block" perl -0pi -e \
-              's{(<head\b[^>]*>)}{$1 . "\n" . $ENV{INJECTION_BLOCK}}i or die "No <head> element found\n"' \
+              's{(<head\b[^>]*>)}{$1 . "\n" . $ENV{INJECTION_BLOCK}}ie or die "No <head> element found\n"' \
               "$file"
           done < <(find . -type f -name "*.html" ! -name "google*.html" ! -path "./.git/*" -print0)
 
