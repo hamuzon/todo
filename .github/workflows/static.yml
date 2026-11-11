@@ -39,66 +39,30 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Inject Google Analytics 4 and FQDN normalization
+      - name: Inject Google Analytics 4
         run: |
-          if [ -z "$GA_MEASUREMENT_ID" ]; then
-            echo "GA_MEASUREMENT_ID is required" >&2
-            exit 1
-          fi
+          # google*.html を除外し、既存GA4タグがないHTMLに挿入
+          find . -type f -name "*.html" -not -name "google*.html" \
+            -exec sh -c '
+              for file do
+                if ! grep -q "googletagmanager.com/gtag/js" "$file"; then
+                  sed -i "/<head[^>]*>/a\\
+          <!-- Google tag (gtag.js) -->\\
+          <script async src=\"https://www.googletagmanager.com/gtag/js?id=$GA_MEASUREMENT_ID\"></script>\\
+          <script>\\
+          window.dataLayer = window.dataLayer || [];\\
+          function gtag(){dataLayer.push(arguments);}\\
+          gtag(\"js\", new Date());\\
+          gtag(\"config\", \"$GA_MEASUREMENT_ID\");\\
+          </script>" "$file"
+                fi
+              done
+            ' sh {} +
 
-          found_html=false
-          while IFS= read -r -d '' file; do
-            found_html=true
-            inject_ga=true
-            inject_fqdn=true
-            if grep -q "googletagmanager.com/gtag/js" "$file"; then
-              inject_ga=false
-            fi
-            if grep -q 'hostname.endsWith(".")' "$file"; then
-              inject_fqdn=false
-            fi
-            if [ "$inject_ga" = false ] && [ "$inject_fqdn" = false ]; then
-              continue
-            fi
-
-            if ! grep -qiE '<head[[:space:]>]' "$file"; then
-              echo "No <head> element found in $file" >&2
-              exit 1
-            fi
-
-            injection_block=""
-            if [ "$inject_ga" = true ]; then
-              injection_block=$(cat <<EOF
-          <!-- Google tag (gtag.js) -->
-          <script async src="https://www.googletagmanager.com/gtag/js?id=$GA_MEASUREMENT_ID"></script>
-          <script>
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag("js", new Date());
-          gtag("config", "$GA_MEASUREMENT_ID");
-          </script>
-          EOF
-              )
-            fi
-            if [ "$inject_fqdn" = true ]; then
-              if [ -n "$injection_block" ]; then
-                injection_block+=$'\n'
-              fi
-              injection_block+=$(cat <<'EOF'
-          <script>(function(){var url=new URL(window.location.href);if(url.hostname.endsWith(".")){url.hostname=url.hostname.slice(0,-1);window.location.replace(url.href);}})();</script>
-          EOF
-              )
-            fi
-
-            INJECTION_BLOCK="$injection_block" perl -0pi -e \
-              's{(<head\b[^>]*>)}{$1 . "\n" . $ENV{INJECTION_BLOCK}}ie or die "No <head> element found\n"' \
-              "$file"
-          done < <(find . -type f -name "*.html" ! -name "google*.html" ! -path "./.git/*" -print0)
-
-          if [ "$found_html" = false ]; then
-            echo "No eligible HTML files found" >&2
-            exit 1
-          fi
+      - name: Inject FQDN normalization script
+        run: |
+          # 全てのHTMLファイルの<head>直後に挿入
+          find . -type f -name "*.html" -not -name "google*.html" -exec sed -i '/<head[^>]*>/a \  <script>if(window.location.hostname.endsWith(".")){window.location.replace(window.location.href.replace(window.location.hostname,window.location.hostname.slice(0,-1)));}</script>' {} +
 
       - name: Remove sensitive files from deployment artifact
         run: |
