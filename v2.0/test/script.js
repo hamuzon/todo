@@ -8,6 +8,7 @@ const MAX_BACKUPS = 10;
 const $ = (selector) => document.querySelector(selector);
 
 let todos = [];
+
 let settings = {
   theme: "system",
   tagColors: {}
@@ -18,8 +19,13 @@ let currentSort = "date-asc";
 let currentCategory = "all";
 let editingId = null;
 let initialized = false;
+let storageLoadError = false;
 
 const el = {};
+
+const themeMedia = window.matchMedia(
+  "(prefers-color-scheme: dark)"
+);
 
 function bindElements() {
   const selectors = {
@@ -158,7 +164,7 @@ function normalizeTagColors(value) {
 }
 
 function normalizeTodo(todo) {
-  if (!todo || typeof todo !== "object") {
+  if (!todo || typeof todo !== "object" || Array.isArray(todo)) {
     return null;
   }
 
@@ -194,21 +200,32 @@ function normalizeData(data) {
   if (
     !data ||
     typeof data !== "object" ||
+    Array.isArray(data) ||
     !Array.isArray(data.todos)
   ) {
     throw new Error("TODOデータの形式が正しくありません。");
   }
 
+  const normalizedTodos = data.todos.map(normalizeTodo);
+
+  if (normalizedTodos.some((todo) => !todo)) {
+    throw new Error(
+      "不正なTODOデータが含まれています。データは変更していません。"
+    );
+  }
+
+  const sourceSettings = data.settings ?? {};
+
   return {
-    todos: data.todos.map(normalizeTodo).filter(Boolean),
+    todos: normalizedTodos,
     settings: {
       theme: ["system", "light", "dark"].includes(
-        data.settings?.theme
+        sourceSettings.theme
       )
-        ? data.settings.theme
+        ? sourceSettings.theme
         : "system",
       tagColors: normalizeTagColors(
-        data.settings?.tagColors
+        sourceSettings.tagColors
       )
     }
   };
@@ -231,6 +248,8 @@ function loadStorage() {
 
 function buildData() {
   return {
+    app: "todo-list",
+    version: TODO_VERSION,
     savedAt: new Date().toISOString(),
     todos,
     settings: {
@@ -271,20 +290,32 @@ function createBackup() {
     data: current
   });
 
-  localStorage.setItem(
-    BACKUP_KEY,
-    JSON.stringify(backups.slice(0, MAX_BACKUPS))
-  );
+  try {
+    localStorage.setItem(
+      BACKUP_KEY,
+      JSON.stringify(backups.slice(0, MAX_BACKUPS))
+    );
+  } catch (error) {
+    console.error("バックアップの作成に失敗しました:", error);
+  }
 }
 
 function saveData(makeBackup = true) {
-  const previous = localStorage.getItem(STORAGE_KEY);
+  if (storageLoadError) {
+    alert(
+      "保存データに問題があるため、通常の保存を停止しています。\nデータを保護するため、JSONから正常なデータを読み込んでください。"
+    );
 
-  if (makeBackup && previous) {
-    createBackup();
+    return false;
   }
 
   try {
+    const previous = localStorage.getItem(STORAGE_KEY);
+
+    if (makeBackup && previous) {
+      createBackup();
+    }
+
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify(buildData())
@@ -294,13 +325,35 @@ function saveData(makeBackup = true) {
       `保存済み ${new Date().toLocaleTimeString("ja-JP")}`;
 
     render();
+
+    return true;
   } catch (error) {
     console.error("保存に失敗しました:", error);
 
     el.saveStatus.textContent =
       `保存エラー: ${error.message}`;
 
-    alert("保存に失敗しました。ストレージの空き容量を確認してください。");
+    alert(
+      "保存に失敗しました。ストレージの空き容量を確認してください。"
+    );
+
+    return false;
+  }
+}
+
+function applyTheme() {
+  if (settings.theme === "system") {
+    document.documentElement.dataset.theme =
+      themeMedia.matches ? "dark" : "light";
+  } else {
+    document.documentElement.dataset.theme =
+      settings.theme;
+  }
+}
+
+function handleSystemThemeChange() {
+  if (settings.theme === "system") {
+    applyTheme();
   }
 }
 
@@ -435,6 +488,7 @@ function getVisibleTodos() {
 
 function renderStats() {
   const total = todos.length;
+
   const completed = todos.filter(
     (todo) => todo.completed
   ).length;
@@ -536,11 +590,7 @@ function render() {
     groups.get(todo.date).push(todo);
   }
 
-  let entries = [...groups.entries()];
-
-  if (currentSort === "date-desc") {
-    entries.reverse();
-  }
+  const entries = [...groups.entries()];
 
   el.todoList.innerHTML = entries.map(([date, group]) => `
     <section class="date-group">
@@ -607,6 +657,11 @@ function closeDialog() {
 function saveTodo(event) {
   event.preventDefault();
 
+  if (storageLoadError) {
+    alert("保存データに問題があるため、JSONを読み込んでから操作してください。");
+    return;
+  }
+
   const date = el.todoDate.value;
   const time = el.todoTime.value;
   const text = el.todoText.value.trim();
@@ -671,8 +726,9 @@ function saveTodo(event) {
     });
   }
 
-  closeDialog();
-  saveData();
+  if (saveData()) {
+    closeDialog();
+  }
 }
 
 function deleteTodo() {
@@ -684,15 +740,27 @@ function deleteTodo() {
     return;
   }
 
+  const previousTodos = todos;
+
   todos = todos.filter(
     (todo) => todo.id !== editingId
   );
 
-  closeDialog();
-  saveData();
+  if (saveData()) {
+    closeDialog();
+  } else {
+    todos = previousTodos;
+    render();
+  }
 }
 
 function toggleCompleted(id, completed) {
+  if (storageLoadError) {
+    alert("保存データに問題があるため、JSONを読み込んでから操作してください。");
+    render();
+    return;
+  }
+
   const todo = todos.find(
     (item) => item.id === id
   );
@@ -701,13 +769,22 @@ function toggleCompleted(id, completed) {
     return;
   }
 
+  const previous = todo.completed;
+
   todo.completed = completed;
   todo.updatedAt = Date.now();
 
-  saveData();
+  if (!saveData()) {
+    todo.completed = previous;
+    render();
+  }
 }
 
 function moveTodo(id, direction) {
+  if (storageLoadError) {
+    return;
+  }
+
   const todo = todos.find(
     (item) => item.id === id
   );
@@ -745,10 +822,29 @@ function moveTodo(id, direction) {
   first.order = second.order;
   second.order = temporary;
 
-  saveData();
+  currentSort = "manual";
+  el.sortSelect.value = "manual";
+
+  if (!saveData()) {
+    first.order = temporary;
+    second.order = temporary;
+    render();
+  }
 }
 
 function setFilter(filter) {
+  const allowed = [
+    "all",
+    "today",
+    "active",
+    "completed",
+    "overdue"
+  ];
+
+  if (!allowed.includes(filter)) {
+    return;
+  }
+
   currentFilter = filter;
 
   el.filterButtons
@@ -779,7 +875,7 @@ function toggleMenu(force) {
 function downloadJSON(data, filename) {
   const blob = new Blob(
     [JSON.stringify(data, null, 2)],
-    { type: "application/json" }
+    { type: "application/json;charset=utf-8" }
   );
 
   const url = URL.createObjectURL(blob);
@@ -843,8 +939,18 @@ function importDataFile(file) {
       }
 
       if (
-        parsed.settings?.version &&
-        parsed.settings.version !== TODO_VERSION
+        parsed.settings?.app &&
+        parsed.settings.app !== "todo-list"
+      ) {
+        throw new Error("ToDo Listsのデータではありません。");
+      }
+
+      const version =
+        parsed.version ?? parsed.settings?.version;
+
+      if (
+        version &&
+        version !== TODO_VERSION
       ) {
         throw new Error("対応していないバージョンです。");
       }
@@ -859,19 +965,29 @@ function importDataFile(file) {
 
       createBackup();
 
+      const previousTodos = todos;
+      const previousSettings = settings;
+
       todos = converted.todos;
       settings = converted.settings;
 
-      document.documentElement.dataset.theme =
-        settings.theme;
+      storageLoadError = false;
 
+      applyTheme();
       el.themeSelect.value = settings.theme;
 
-      saveData(false);
+      if (!saveData(false)) {
+        todos = previousTodos;
+        settings = previousSettings;
+        storageLoadError = true;
+        applyTheme();
+
+        throw new Error("読み込んだデータを保存できませんでした。");
+      }
 
       alert("読み込みが完了しました。");
     } catch (error) {
-      console.error(error);
+      console.error("読み込みエラー:", error);
 
       alert(
         `読み込みに失敗しました。\n${error.message}`
@@ -931,8 +1047,7 @@ function bindEvents() {
     (event) => {
       settings.theme = event.target.value;
 
-      document.documentElement.dataset.theme =
-        settings.theme;
+      applyTheme();
 
       saveData();
     }
@@ -955,7 +1070,7 @@ function bindEvents() {
     "click",
     (event) => {
       const button = event.target.closest(
-        "[data-action]"
+        "button[data-action]"
       );
 
       if (!button) {
@@ -1036,6 +1151,11 @@ function bindEvents() {
       importDataFile(event.target.files[0]);
     }
   );
+
+  themeMedia.addEventListener(
+    "change",
+    handleSystemThemeChange
+  );
 }
 
 function initialize() {
@@ -1046,28 +1166,43 @@ function initialize() {
   try {
     bindElements();
 
-    const loaded = loadStorage();
+    try {
+      const loaded = loadStorage();
 
-    if (!loaded) {
+      if (!loaded) {
+        todos = [];
+
+        settings = {
+          theme: "system",
+          tagColors: {}
+        };
+      }
+
+      el.saveStatus.textContent = loaded
+        ? "保存データを読み込みました"
+        : "準備完了";
+    } catch (error) {
+      console.error("保存データの読み込みに失敗しました:", error);
+
+      storageLoadError = true;
       todos = [];
+
       settings = {
         theme: "system",
         tagColors: {}
       };
+
+      el.saveStatus.textContent =
+        "保存データに問題があります。JSONから読み込んでください。";
     }
 
-    document.documentElement.dataset.theme =
-      settings.theme;
+    applyTheme();
 
     el.themeSelect.value = settings.theme;
 
     bindEvents();
 
     render();
-
-    el.saveStatus.textContent = loaded
-      ? "保存データを読み込みました"
-      : "準備完了";
 
     initialized = true;
 
