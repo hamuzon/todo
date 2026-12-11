@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdf6e3">
+  <title>📝 ToDo lists v2.0</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="header">
+    <h1>📝 ToDo lists <span>v2.0</span></h1>
+    <div class="header-actions">
+      <button id="add-todo-btn">➕ 追加</button>
+      <button id="save-json-btn">💾 保存</button>
+      <button id="load-json-btn">📂 読込</button>
+      <button id="theme-btn" aria-label="テーマ切り替え">🌙</button>
+      <input type="file" id="load-json-input" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <section class="dashboard">
+      <div class="stat-card">
+        <strong id="total-count">0</strong>
+        <span>全TODO</span>
+      </div>
+      <div class="stat-card">
+        <strong id="completed-count">0</strong>
+        <span>完了</span>
+      </div>
+      <div class="stat-card overdue-stat">
+        <strong id="overdue-count">0</strong>
+        <span>期限切れ</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input type="search" id="search-input" placeholder="🔍 TODO・タグ・カテゴリを検索...">
+
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-filter="all">すべて</button>
+        <button class="filter-btn" data-filter="today">今日</button>
+        <button class="filter-btn" data-filter="pending">未完了</button>
+        <button class="filter-btn" data-filter="completed">完了済み</button>
+        <button class="filter-btn" data-filter="overdue">期限切れ</button>
+      </div>
+
+      <div class="toolbar-bottom">
+        <label for="category-filter">カテゴリ:</label>
+        <select id="category-filter">
+          <option value="">すべて</option>
+        </select>
+
+        <label for="sort-select">並び順:</label>
+        <select id="sort-select">
+          <option value="date">日付順</option>
+          <option value="date-desc">日付が新しい順</option>
+          <option value="manual">手動順</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="todo-list-container" aria-live="polite" aria-label="TODOリスト"></section>
+
+    <div id="empty-message" hidden>
+      TODOはありません。
+    </div>
+  </main>
+
+  <footer>
+    <span id="storage-status">保存済み</span>
+    <span id="backup-status">自動バックアップ有効</span>
+  </footer>
+
+  <div id="modal-bg" class="modal-bg" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+      <h2 id="modal-title">TODOを追加</h2>
+
+      <label for="todo-date">日付</label>
+      <input type="date" id="todo-date" required>
+
+      <label for="todo-time">時刻（任意）</label>
+      <input type="time" id="todo-time">
+
+      <label for="todo-text">TODO内容</label>
+      <textarea id="todo-text" rows="5" placeholder="TODO内容を入力してください（改行可能）" required></textarea>
+
+      <label for="todo-category">カテゴリ</label>
+      <input type="text" id="todo-category" list="category-options" placeholder="例: 学校">
+      <datalist id="category-options"></datalist>
+
+      <label for="todo-tags">タグ（カンマ区切り）</label>
+      <input type="text" id="todo-tags" placeholder="例: 課題, 提出, 重要">
+
+      <div class="modal-completed">
+        <input type="checkbox" id="todo-completed">
+        <label for="todo-completed">完了済み</label>
+      </div>
+
+      <div class="modal-buttons">
+        <button id="save-btn">保存</button>
+        <button id="delete-btn" class="danger-btn">削除</button>
+        <button id="close-btn" class="secondary-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
