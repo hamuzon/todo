@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -8,9 +7,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="日付・時刻・期限を管理できるToDoリスト">
   <title>📝 ToDo Lists v2.0 ✏</title>
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <script src="script.js?v=23" defer></script>
+  <script src="script.js" defer></script>
 </head>
 <body>
   <header class="header">
@@ -36,7 +35,7 @@
       <div class="control-grid">
         <div class="control-item">
           <label for="search-input">検索</label>
-          <input type="search" id="search-input" placeholder="TODO・カテゴリ・タグを検索">
+          <input type="search" id="search-input" placeholder="TODO・カテゴリ・タグを検索" autocomplete="off">
         </div>
 
         <div class="control-item">
@@ -80,30 +79,46 @@
           </select>
         </div>
 
+        <section id="list-manager" aria-labelledby="list-manager-title">
+          <div class="list-manager-content">
+            <div class="list-manager-heading">
+              <h2 id="list-manager-title">リスト一覧</h2>
+              <button id="create-list-button" type="button">＋ リストを追加</button>
+            </div>
+            <ul id="list-manage-items" class="list-manage-items" aria-label="登録済みリスト"></ul>
+            <p class="field-hint">TODOが入っているリストは削除できません。先にTODOを移動または削除してください。</p>
+          </div>
+        </section>
+
         <div class="control-item">
-          <label>バックアップ</label>
-          <button id="backup-button" type="button">📦 バックアップを書き出す</button>
+          <label>整理</label>
+          <button id="clear-completed-button" type="button" class="danger-ghost">🧹 完了済みを削除</button>
+        </div>
+
+        <div class="control-item">
+          <label>危険な操作</label>
+          <button id="reset-button" type="button" class="danger-solid">🗑️ 全データを削除</button>
         </div>
       </div>
     </section>
 
     <section class="statistics" aria-label="TODO統計">
-      <div class="stat-card">
+      <button type="button" class="stat-card" data-filter="all" aria-label="すべてのTODOを表示">
         <span>合計</span>
         <strong id="total-count">0</strong>
-      </div>
-      <div class="stat-card">
+      </button>
+      <button type="button" class="stat-card" data-filter="active" aria-label="未完了のTODOを表示">
         <span>未完了</span>
         <strong id="active-count">0</strong>
-      </div>
-      <div class="stat-card">
+      </button>
+      <button type="button" class="stat-card" data-filter="completed" aria-label="完了済みのTODOを表示">
         <span>完了済み</span>
         <strong id="completed-count">0</strong>
-      </div>
-      <div class="stat-card">
+      </button>
+      <button type="button" class="stat-card" data-filter="overdue" aria-label="期限切れのTODOを表示">
         <span>期限切れ</span>
         <strong id="overdue-count">0</strong>
-      </div>
+      </button>
     </section>
 
     <div class="list-heading">
@@ -129,34 +144,55 @@
 
       <input type="hidden" id="todo-id">
 
-      <label for="todo-date">予定日</label>
-      <input type="date" id="todo-date" required>
+      <div id="todo-list-field" class="form-field">
+        <label for="todo-list-name">リスト</label>
+        <input type="text" id="todo-list-name" list="list-options" maxlength="50" placeholder="例：リスト1" autocomplete="off">
+        <datalist id="list-options"></datalist>
+        <p class="field-hint">新しい名前を入力すると、そのリストが作成されます。</p>
+      </div>
+
+      <label for="todo-date">予定日（任意）</label>
+      <div class="date-row">
+        <input type="date" id="todo-date">
+        <button id="clear-date-button" type="button" class="mini-button">クリア</button>
+      </div>
+      <p class="field-hint">未入力の場合は予定日なしで保存されます。</p>
 
       <div class="time-fields">
         <div class="form-field">
           <label for="todo-start-time">開始時刻（任意）</label>
-          <input type="time" id="todo-start-time">
+          <input type="time" id="todo-start-time" step="1">
         </div>
         <div class="form-field">
           <label for="todo-end-time">終了時刻（任意）</label>
-          <input type="time" id="todo-end-time">
+          <input type="time" id="todo-end-time" step="1">
         </div>
       </div>
 
-      <p class="field-hint">開始・終了時刻は個別に設定できます。</p>
+      <p class="field-hint">時刻は時・分・秒まで入力できます。</p>
 
       <label for="todo-deadline">期限日（任意）</label>
-      <input type="date" id="todo-deadline">
+      <div class="deadline-row">
+        <input type="date" id="todo-deadline">
+        <input type="time" id="todo-deadline-time" step="1" aria-label="期限時刻（任意）">
+      </div>
+      <div id="deadline-quick" class="quick-buttons" aria-label="期限日のクイック入力">
+        <button type="button" data-days="0">今日</button>
+        <button type="button" data-days="1">明日</button>
+        <button type="button" data-days="7">1週間後</button>
+        <button type="button" data-days="clear">クリア</button>
+      </div>
+      <p class="field-hint">期限日・期限時刻はどちらも任意です。</p>
 
       <label for="todo-text">TODO内容</label>
       <textarea id="todo-text" rows="5" maxlength="3000" placeholder="TODO内容を入力してください" required></textarea>
 
       <label for="todo-category">カテゴリ（任意）</label>
-      <input type="text" id="todo-category" list="category-options" maxlength="50" placeholder="例：学校、仕事、趣味">
+      <input type="text" id="todo-category" list="category-options" maxlength="50" placeholder="例：学校、仕事、趣味" autocomplete="off">
       <datalist id="category-options"></datalist>
 
       <label for="todo-tags">タグ（カンマ区切り）</label>
-      <input type="text" id="todo-tags" maxlength="500" placeholder="例：重要,提出,予定">
+      <input type="text" id="todo-tags" maxlength="500" placeholder="例：重要,提出,予定" autocomplete="off">
 
       <label class="completed-option">
         <input type="checkbox" id="todo-completed">

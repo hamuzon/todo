@@ -1,47 +1,65 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>📝 ToDo lists v1.1 ✏</title>
-  <link rel="stylesheet" href="style.css" />
-  <link rel="icon" href="icon.svg" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdf6e3">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="ToDo Lists のバージョンを選択して起動できます。">
+  <title>📝 ToDo Lists - バージョン選択</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <header>
-    <h1>📝 ToDo lists ✏</h1>
-    <button id="add-todo-btn" aria-label="新しいTODOを追加">➕追加</button>
-    <button id="save-json-btn" aria-label="TODOをJSONファイルに保存">💾保存</button>
-    <button id="load-json-btn" aria-label="JSONファイルからTODOを読み込み">📂読込</button>
-    <input type="file" id="load-json-input" accept="application/json" hidden />
-  </header>
-
-  <main>
-    <div id="todo-list-container" aria-live="polite" aria-label="TODOリスト"></div>
-  </main>
-
-  <!-- モーダル -->
-  <div id="modal-bg" class="modal-bg" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-date" tabindex="-1">
-      <h2 id="modal-date">📅 日付</h2>
-
-      <label for="todo-date">日付:</label>
-      <input type="date" id="todo-date" />
-
-      <label for="todo-time">時刻 (任意):</label>
-      <input type="time" id="todo-time" placeholder="例: 13:30" />
-
-      <label for="todo-text">TODO内容:</label>
-      <textarea id="todo-text" rows="5" placeholder="TODO内容を入力してください（改行可能）"></textarea>
-
-      <div class="modal-buttons">
-        <button id="save-btn">保存</button>
-        <button id="delete-btn">削除</button>
-        <button id="close-btn">閉じる</button>
-      </div>
+  <main class="window" role="main">
+    <div class="title-bar">
+      <div class="title-bar-text">📝 ToDo Lists - Welcome</div>
     </div>
-  </div>
 
-  <script src="script.js"></script>
+    <div class="window-body">
+      <header class="hero">
+        <h1>
+          <span class="title-part">📝 ToDo</span>
+          <span class="title-part">Lists</span>
+          <span class="subtitle">- top</span>
+        </h1>
+      </header>
+
+      <p class="lead">バージョンを選択して起動してください:</p>
+
+      <nav id="version-links" aria-label="バージョン一覧">
+        <a class="btn" href="./v1.0/index.html" data-version="v1.0">v1.0 を開く</a>
+        <a class="btn" href="./v1.1/index.html" data-version="v1.1">v1.1 を開く</a>
+        <a class="btn latest" href="./v2.0/index.html" data-version="v2.0">v2.0 を開く</a>
+      </nav>
+
+      <hr>
+
+      <section id="update-history" aria-labelledby="history-title">
+        <h2 id="history-title">バージョンの違い</h2>
+        <article class="update-info">
+          <strong>v1.0:</strong>
+          初回リリース。
+        </article>
+        <article class="update-info">
+          <strong>v1.1:</strong>
+          編集時の動作やその他コード改善など。
+        </article>
+        <article class="update-info">
+          <strong>v2.0:</strong>
+          マークダウン記法対応、内部コード最適化。
+          予定日なし・期限なし、期限日時（秒）、リスト/グループ、カテゴリ・タグ、検索・並び替えなど、その他機能追加等。
+        </article>
+      </section>
+
+      <footer class="main-footer">
+        <div class="footer-inner">
+          <span id="footer-content">© <span class="year"></span> ToDo Lists</span>
+          <span id="footer-link-container"></span>
+        </div>
+      </footer>
+    </div>
+  </main>
 </body>
 </html>

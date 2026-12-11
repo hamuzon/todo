@@ -16,6 +16,8 @@
   --danger-hover: #a93636;
   --success: #43845d;
   --shadow: 0 3px 14px rgba(0, 0, 0, 0.07);
+  --code-bg: #f3ede0;
+  --code-text: #2f3542;
 }
 
 :root[data-theme="dark"] {
@@ -32,6 +34,8 @@
   --danger-hover: #f08b8b;
   --success: #76bd91;
   --shadow: 0 3px 14px rgba(0, 0, 0, 0.22);
+  --code-bg: #151a22;
+  --code-text: #dbe4f0;
 }
 
 [hidden] {
@@ -196,6 +200,96 @@ main {
   min-width: 0;
 }
 
+#list-manager {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.list-manager-content {
+  padding: 16px;
+}
+
+.list-manager-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.list-manager-heading h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.list-manage-items {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-manage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-secondary);
+}
+
+.list-manage-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.list-manage-count {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.list-manage-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.list-manage-actions button {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 0.82rem;
+}
+
+.list-manage-item.editing {
+  align-items: stretch;
+}
+
+.list-rename-input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.list-manage-empty {
+  padding: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.list-manager-content > .field-hint {
+  margin: 0;
+}
+
 .control-item > label,
 #todo-form > label,
 .form-field > label {
@@ -222,8 +316,32 @@ main {
   color: #ffffff;
 }
 
-#backup-button {
+#clear-completed-button,
+#reset-button {
   width: 100%;
+}
+
+.danger-ghost {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.danger-ghost:hover {
+  border-color: var(--danger-hover);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.danger-solid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.danger-solid:hover {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+  color: #ffffff;
 }
 
 .statistics {
@@ -242,6 +360,13 @@ main {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stat-card:hover {
+  border-color: var(--primary);
+  background: var(--surface);
 }
 
 .stat-card span {
@@ -282,6 +407,7 @@ main {
 
 .date-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 9px;
   margin: 0 0 9px;
@@ -291,8 +417,55 @@ main {
   font-size: 0.9rem;
 }
 
+.date-heading.today {
+  color: var(--primary);
+}
+
+.date-heading.undated {
+  font-style: italic;
+}
+
+.list-heading-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.list-icon {
+  font-size: 0.95em;
+}
+
+.today-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
 .date-heading-count {
   font-size: 0.78rem;
+  font-style: normal;
+}
+
+.list-add-button {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-secondary);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.list-add-button:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
 }
 
 .todo-item {
@@ -325,19 +498,164 @@ main {
 .todo-title-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 7px;
 }
 
 .todo-text {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
-  font-weight: 600;
-  white-space: pre-wrap;
+  white-space: normal;
+  line-height: 1.6;
+}
+
+.todo-item.completed {
+  background: rgba(67, 132, 93, 0.05);
 }
 
 .todo-item.completed .todo-text {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.completed-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(67, 132, 93, 0.14);
+  color: var(--success);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Markdown */
+.todo-text > :first-child {
+  margin-top: 0;
+}
+
+.todo-text > :last-child {
+  margin-bottom: 0;
+}
+
+.todo-text p {
+  margin: 0 0 0.45em;
+}
+
+.todo-text p:last-child {
+  margin-bottom: 0;
+}
+
+.todo-text h3,
+.todo-text h4,
+.todo-text h5,
+.todo-text h6 {
+  margin: 0.55em 0 0.3em;
+  line-height: 1.35;
+}
+
+.todo-text h3 {
+  font-size: 1.12em;
+}
+
+.todo-text h4 {
+  font-size: 1.04em;
+}
+
+.todo-text h5,
+.todo-text h6 {
+  font-size: 0.98em;
+}
+
+.todo-text ul,
+.todo-text ol {
+  margin: 0.35em 0;
+  padding-left: 1.5em;
+}
+
+.todo-text li {
+  margin: 0.15em 0;
+}
+
+.todo-text li > ul,
+.todo-text li > ol {
+  margin: 0.15em 0;
+}
+
+.todo-text blockquote {
+  margin: 0.45em 0;
+  padding: 0.15em 0 0.15em 0.8em;
+  border-left: 3px solid var(--primary);
+  color: var(--muted);
+}
+
+.todo-text code {
+  padding: 0.12em 0.38em;
+  border-radius: 5px;
+  background: var(--surface-secondary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.88em;
+}
+
+.todo-text pre {
+  margin: 0.55em 0;
+  padding: 11px 13px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  tab-size: 4;
+}
+
+.todo-text pre code {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.86em;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.todo-text a {
+  color: var(--primary);
+  text-underline-offset: 2px;
+}
+
+.todo-text hr {
+  margin: 0.7em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.todo-text del {
+  opacity: 0.72;
+}
+
+.todo-text strong {
+  font-weight: 700;
+}
+
+.todo-text .subtext {
+  color: var(--muted);
+  font-size: 0.84em;
+}
+
+.todo-text .spoiler {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--text);
+  color: transparent;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.todo-text .spoiler:hover,
+.todo-text .spoiler.revealed {
+  background: var(--surface-secondary);
+  color: inherit;
 }
 
 .todo-meta {
@@ -385,6 +703,7 @@ main {
 
 .todo-actions {
   display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
   gap: 5px;
 }
@@ -485,6 +804,51 @@ dialog::backdrop {
   font-size: 0.78rem;
 }
 
+.field-hint code {
+  padding: 0.05em 0.3em;
+  border-radius: 4px;
+  background: var(--surface-secondary);
+  font-size: 0.95em;
+}
+
+.date-row,
+.deadline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.date-row input,
+.deadline-row input {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.deadline-row input[type="time"] {
+  flex: 0 1 150px;
+}
+
+.mini-button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.quick-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.quick-buttons button {
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 0.82rem;
+}
+
 .completed-option {
   display: flex;
   align-items: center;
@@ -556,6 +920,24 @@ dialog::backdrop {
     grid-template-columns: 1fr;
   }
 
+  .list-manage-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .list-manage-item.editing {
+    align-items: stretch;
+  }
+
+  .list-manage-actions {
+    width: 100%;
+  }
+
+  .list-manager-heading {
+    align-items: flex-start;
+  }
+
   .statistics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -579,11 +961,30 @@ dialog::backdrop {
   }
 
   .todo-actions {
-    flex-direction: column;
+    justify-content: flex-end;
+    max-width: 118px;
   }
 
   .todo-actions button {
     min-width: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .date-row,
+  .deadline-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .date-row input,
+  .deadline-row input,
+  .deadline-row input[type="time"] {
+    flex-basis: auto;
+  }
+
+  .date-row .mini-button {
+    width: 100%;
   }
 }
 
