@@ -672,7 +672,6 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-.todo-category,
 .todo-tag,
 .todo-deadline {
   display: inline-block;

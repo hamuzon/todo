@@ -175,19 +175,28 @@ function normalizeTodo(item, index = 0) {
     deadlineTime = "";
   }
 
+  const category = String(item.category ?? "").trim();
+  const tags = normalizeTags(item.tags);
+  const list = date
+    ? null
+    : (String(item.list ?? item.group ?? "").trim() || DEFAULT_LIST_NAME);
+
+  if (category && !tags.includes(category)) {
+    tags.unshift(category);
+  }
+
   const timestamp = unixTime();
 
   return {
     id: String(item.id || createInternalId()),
-    list: String(item.list ?? item.group ?? "").trim() || DEFAULT_LIST_NAME,
+    list,
     date,
     startTime,
     endTime,
     deadline,
     deadlineTime,
     text,
-    category: String(item.category ?? "").trim(),
-    tags: normalizeTags(item.tags),
+    tags,
     completed: Boolean(item.completed),
     createdAt: normalizeTimestamp(item.createdAt, timestamp),
     updatedAt: normalizeTimestamp(item.updatedAt, timestamp),
@@ -280,14 +289,13 @@ function normalizeLegacyData(data) {
 
       result.push({
         id: createInternalId(),
-        list: DEFAULT_LIST_NAME,
+        list: null,
         date,
         startTime,
         endTime: "",
         deadline: "",
         deadlineTime: "",
         text: text.trim(),
-        category: "",
         tags: [],
         completed: false,
         createdAt: timestamp,
@@ -506,32 +514,8 @@ function formatDeadline(todo) {
   return todo.deadlineTime ? `${date} ${todo.deadlineTime}` : date;
 }
 
-function getCategories() {
-  return [...new Set(
-    todos.map(todo => todo.category.trim()).filter(Boolean)
-  )].sort((a, b) => a.localeCompare(b, "ja"));
-}
-
-function renderCategories() {
-  const categories = getCategories();
-  const selected = elements.categoryFilter.value || "all";
-
-  elements.categoryFilter.innerHTML = [
-    '<option value="all">すべてのカテゴリ</option>',
-    ...categories.map(category =>
-      `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`
-    )
-  ].join("");
-
-  elements.categoryFilter.value = categories.includes(selected) ? selected : "all";
-
-  elements.categoryOptions.innerHTML = categories
-    .map(category => `<option value="${escapeHTML(category)}"></option>`)
-    .join("");
-}
-
 function getListName(todo) {
-  return todo.list && todo.list.trim() ? todo.list.trim() : DEFAULT_LIST_NAME;
+  return todo.list && todo.list.trim() ? todo.list.trim() : "";
 }
 
 function getLists() {
@@ -546,10 +530,12 @@ function getLists() {
   }
 
   const rest = [...names]
-    .filter(name => !ordered.includes(name))
+    .filter(name => Boolean(name) && !ordered.includes(name))
     .sort((a, b) => a.localeCompare(b, "ja", { numeric: true }));
 
-  return [...ordered, ...rest];
+  const lists = [...ordered, ...rest];
+
+  return lists.length ? lists : [DEFAULT_LIST_NAME];
 }
 
 function ensureList(name) {
@@ -577,10 +563,15 @@ function getNextListName() {
 
 function renderLists() {
   const lists = getLists();
+  const selectedList = elements.todoListName.value;
 
-  elements.listOptions.innerHTML = lists
-    .map(list => `<option value="${escapeHTML(list)}"></option>`)
+  elements.todoListName.innerHTML = lists
+    .map(list => `<option value="${escapeHTML(list)}">${escapeHTML(list)}</option>`)
     .join("");
+
+  if (lists.includes(selectedList)) {
+    elements.todoListName.value = selectedList;
+  }
 
   if (renamingList && !lists.includes(renamingList)) {
     renamingList = "";
@@ -743,20 +734,17 @@ function getDeadlineKey(todo) {
 
 function getVisibleTodos() {
   const search = elements.searchInput.value.trim().toLocaleLowerCase();
-  const category = elements.categoryFilter.value;
 
   let result = todos.filter(todo => {
     if (currentFilter === "today" && todo.date !== getToday()) return false;
     if (currentFilter === "active" && todo.completed) return false;
     if (currentFilter === "completed" && !todo.completed) return false;
     if (currentFilter === "overdue" && !isOverdue(todo)) return false;
-    if (category !== "all" && todo.category !== category) return false;
 
     if (search) {
       const searchable = [
         todo.text,
         getListName(todo),
-        todo.category,
         todo.deadline,
         todo.deadlineTime,
         ...todo.tags
@@ -1084,14 +1072,10 @@ function renderMarkdown(source) {
   return sanitizeMarkdownHTML(rendered);
 }
 
-function renderTodo(todo, index, groupTodos) {
+function renderTodo(todo) {
   const time = formatTime(todo);
   const overdue = isOverdue(todo);
   const deadlineText = formatDeadline(todo);
-
-  const category = todo.category
-    ? `<span class="todo-category">${escapeHTML(todo.category)}</span>`
-    : "";
 
   const timeHTML = time
     ? `<span class="todo-time">🕒 ${escapeHTML(time)}</span>`
@@ -1111,14 +1095,6 @@ function renderTodo(todo, index, groupTodos) {
 
   const completedHTML = todo.completed
     ? '<span class="completed-badge">完了</span>'
-    : "";
-
-  const upButton = index > 0
-    ? `<button type="button" data-action="up" data-id="${escapeHTML(todo.id)}" aria-label="上へ移動">↑</button>`
-    : "";
-
-  const downButton = index < groupTodos.length - 1
-    ? `<button type="button" data-action="down" data-id="${escapeHTML(todo.id)}" aria-label="下へ移動">↓</button>`
     : "";
 
   return `
@@ -1142,14 +1118,11 @@ function renderTodo(todo, index, groupTodos) {
         <div class="todo-meta">
           ${timeHTML}
           ${deadlineHTML}
-          ${category}
           ${tags ? `<span class="todo-tags">${tags}</span>` : ""}
         </div>
       </div>
 
       <div class="todo-actions">
-        ${upButton}
-        ${downButton}
         <button type="button" class="edit-button" data-action="edit" data-id="${escapeHTML(todo.id)}">編集</button>
       </div>
     </article>
@@ -1170,8 +1143,7 @@ function renderTodoList() {
 
   const listNames = getLists();
   const showEmptyLists = currentFilter === "all" &&
-    !elements.searchInput.value.trim() &&
-    elements.categoryFilter.value === "all";
+    !elements.searchInput.value.trim();
 
   if (showEmptyLists) {
     for (const name of listNames) {
@@ -1221,7 +1193,7 @@ function renderTodoList() {
             <span class="date-heading-count">${groupTodos.length}件</span>
             <button type="button" class="list-add-button" data-action="add-to-date" data-date="${escapeHTML(date)}" aria-label="${escapeHTML(formatDate(date))}にTODOを追加">＋ 追加</button>
           </h3>
-          ${groupTodos.map((todo, index) => renderTodo(todo, index, groupTodos)).join("")}
+          ${groupTodos.map(todo => renderTodo(todo)).join("")}
         </section>
       `;
     } else {
@@ -1235,7 +1207,7 @@ function renderTodoList() {
             <span class="date-heading-count">${groupTodos.length}件</span>
             <button type="button" class="list-add-button" data-action="add-to-list" data-list="${escapeHTML(listName)}" aria-label="${escapeHTML(listName)}にTODOを追加">＋ 追加</button>
           </h3>
-          ${groupTodos.map((todo, index) => renderTodo(todo, index, groupTodos)).join("")}
+          ${groupTodos.map(todo => renderTodo(todo)).join("")}
         </section>
       `;
     }
@@ -1257,25 +1229,35 @@ function renderTodoList() {
 
 function render() {
   renderStatistics();
-  renderCategories();
   renderLists();
   renderTodoList();
 }
 
-function openAddDialog({ list = "", date = "" } = {}) {
+function updateListFieldState() {
+  const hasDate = Boolean(elements.todoDate.value);
+
+  elements.todoListName.disabled = hasDate;
+  elements.todoListField.hidden = hasDate;
+}
+
+function openAddDialog({ list = "", date = "", noDate = false } = {}) {
   elements.todoForm.reset();
 
   elements.todoId.value = "";
   elements.todoListName.value = typeof list === "string" && list.trim()
     ? list.trim()
     : DEFAULT_LIST_NAME;
-  elements.todoDate.value = typeof date === "string" && date ? date : getToday();
+  elements.todoDate.value = noDate
+    ? ""
+    : (typeof date === "string" && date ? date : getToday());
   elements.todoStartTime.value = "";
   elements.todoEndTime.value = "";
   elements.todoDeadline.value = "";
   elements.todoDeadlineTime.value = "";
   elements.dialogTitle.textContent = "TODOを追加";
   elements.deleteButton.hidden = true;
+
+  updateListFieldState();
 
   elements.todoDialog.showModal();
   elements.todoText.focus();
@@ -1288,19 +1270,20 @@ function openEditDialog(id) {
   elements.todoForm.reset();
 
   elements.todoId.value = todo.id;
-  elements.todoListName.value = getListName(todo);
+  elements.todoListName.value = getListName(todo) || DEFAULT_LIST_NAME;
   elements.todoDate.value = todo.date;
   elements.todoStartTime.value = todo.startTime;
   elements.todoEndTime.value = todo.endTime;
   elements.todoDeadline.value = todo.deadline;
   elements.todoDeadlineTime.value = todo.deadlineTime;
   elements.todoText.value = todo.text;
-  elements.todoCategory.value = todo.category;
   elements.todoTags.value = todo.tags.join(",");
   elements.todoCompleted.checked = todo.completed;
 
   elements.dialogTitle.textContent = "TODOを編集";
   elements.deleteButton.hidden = false;
+
+  updateListFieldState();
 
   elements.todoDialog.showModal();
   elements.todoText.focus();
@@ -1311,13 +1294,14 @@ function saveTodo(event) {
 
   const id = elements.todoId.value;
   const date = elements.todoDate.value.trim();
-  const listName = elements.todoListName.value.trim() || DEFAULT_LIST_NAME;
+  const listName = date
+    ? null
+    : (elements.todoListName.value.trim() || DEFAULT_LIST_NAME);
   const startTime = elements.todoStartTime.value;
   const endTime = elements.todoEndTime.value;
   const deadline = elements.todoDeadline.value.trim();
   let deadlineTime = elements.todoDeadlineTime.value;
   const text = elements.todoText.value.trim();
-  const category = elements.todoCategory.value.trim();
   const tags = normalizeTags(elements.todoTags.value);
   const completed = elements.todoCompleted.checked;
 
@@ -1374,7 +1358,6 @@ function saveTodo(event) {
       deadline,
       deadlineTime,
       text,
-      category,
       tags,
       completed,
       updatedAt: now
@@ -1394,7 +1377,6 @@ function saveTodo(event) {
       deadline,
       deadlineTime,
       text,
-      category,
       tags,
       completed,
       createdAt: now,
@@ -1477,7 +1459,6 @@ function resetAll() {
   listOrder = [DEFAULT_LIST_NAME];
 
   elements.searchInput.value = "";
-  elements.categoryFilter.value = "all";
   elements.sortSelect.value = currentSort;
   elements.themeSelect.value = currentTheme;
   applyTheme(currentTheme);
@@ -1504,38 +1485,6 @@ function toggleCompleted(id, completed) {
   if (!saveData()) {
     todo.completed = previous;
     todo.updatedAt = previousUpdatedAt;
-  }
-
-  render();
-}
-
-function moveTodo(id, direction) {
-  const visibleTodos = getVisibleTodos();
-  const index = visibleTodos.findIndex(todo => todo.id === id);
-  const targetIndex = index + direction;
-
-  if (index === -1 || targetIndex < 0 || targetIndex >= visibleTodos.length) return;
-
-  const first = visibleTodos[index];
-  const second = visibleTodos[targetIndex];
-
-  if (first.date !== second.date) return;
-
-  const firstOrder = first.order;
-  const secondOrder = second.order;
-  const previousSort = currentSort;
-
-  first.order = secondOrder;
-  second.order = firstOrder;
-
-  currentSort = "manual";
-  elements.sortSelect.value = currentSort;
-
-  if (!saveData()) {
-    first.order = firstOrder;
-    second.order = secondOrder;
-    currentSort = previousSort;
-    elements.sortSelect.value = previousSort;
   }
 
   render();
@@ -1706,7 +1655,6 @@ function bindElements() {
     menuClose: "#menu-close",
     searchInput: "#search-input",
     filterButtons: "#filter-buttons",
-    categoryFilter: "#category-filter",
     sortSelect: "#sort-select",
     themeSelect: "#theme-select",
     clearCompletedButton: "#clear-completed-button",
@@ -1727,7 +1675,7 @@ function bindElements() {
     dialogClose: "#dialog-close",
     todoId: "#todo-id",
     todoListName: "#todo-list-name",
-    listOptions: "#list-options",
+    todoListField: "#todo-list-field",
     todoDate: "#todo-date",
     clearDateButton: "#clear-date-button",
     todoStartTime: "#todo-start-time",
@@ -1736,10 +1684,8 @@ function bindElements() {
     todoDeadlineTime: "#todo-deadline-time",
     deadlineQuick: "#deadline-quick",
     todoText: "#todo-text",
-    todoCategory: "#todo-category",
     todoTags: "#todo-tags",
     todoCompleted: "#todo-completed",
-    categoryOptions: "#category-options",
     deleteButton: "#delete-button",
     cancelButton: "#cancel-button"
   };
@@ -1774,7 +1720,7 @@ function bindEvents() {
   });
 
   elements.searchInput.addEventListener("input", renderTodoList);
-  elements.categoryFilter.addEventListener("change", renderTodoList);
+  elements.todoDate.addEventListener("input", updateListFieldState);
 
   elements.sortSelect.addEventListener("change", () => {
     const previous = currentSort;
@@ -1871,6 +1817,7 @@ function bindEvents() {
   elements.deleteButton.addEventListener("click", deleteTodo);
   elements.clearDateButton.addEventListener("click", () => {
     elements.todoDate.value = "";
+    updateListFieldState();
     elements.todoDate.focus();
   });
 
@@ -1899,7 +1846,7 @@ function bindEvents() {
     if (!button) return;
 
     if (button.dataset.action === "add-to-list") {
-      openAddDialog({ list: button.dataset.list });
+      openAddDialog({ list: button.dataset.list, noDate: true });
       return;
     }
 
@@ -1912,10 +1859,6 @@ function bindEvents() {
 
     if (button.dataset.action === "edit") {
       openEditDialog(id);
-    } else if (button.dataset.action === "up") {
-      moveTodo(id, -1);
-    } else if (button.dataset.action === "down") {
-      moveTodo(id, 1);
     }
   });
 
@@ -1942,18 +1885,8 @@ function initialize() {
 
     bindEvents();
     render();
-
-    if (!storageLoadError) {
-      setStatus("準備完了");
-    }
   } catch (error) {
     console.error("起動エラー:", error);
-
-    const status = document.querySelector("#save-status");
-
-    if (status) {
-      status.textContent = `起動エラー: ${error.message}`;
-    }
   }
 }
 

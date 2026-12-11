@@ -35,7 +35,7 @@
       <div class="control-grid">
         <div class="control-item">
           <label for="search-input">検索</label>
-          <input type="search" id="search-input" placeholder="TODO・カテゴリ・タグを検索" autocomplete="off">
+          <input type="search" id="search-input" placeholder="TODO・リスト・タグを検索" autocomplete="off">
         </div>
 
         <div class="control-item">
@@ -47,13 +47,6 @@
             <button type="button" data-filter="completed">完了済み</button>
             <button type="button" data-filter="overdue">期限切れ</button>
           </div>
-        </div>
-
-        <div class="control-item">
-          <label for="category-filter">カテゴリ</label>
-          <select id="category-filter">
-            <option value="all">すべてのカテゴリ</option>
-          </select>
         </div>
 
         <div class="control-item">
@@ -131,7 +124,7 @@
     <p id="empty-message" class="empty-message">TODOはありません。</p>
   </main>
 
-  <footer>
+  <footer hidden>
     <p id="save-status" role="status" aria-live="polite">起動中...</p>
   </footer>
 
@@ -146,12 +139,10 @@
 
       <div id="todo-list-field" class="form-field">
         <label for="todo-list-name">リスト</label>
-        <input type="text" id="todo-list-name" list="list-options" maxlength="50" placeholder="例：リスト1" autocomplete="off">
-        <datalist id="list-options"></datalist>
-        <p class="field-hint">新しい名前を入力すると、そのリストが作成されます。</p>
+        <select id="todo-list-name"></select>
       </div>
 
-      <label for="todo-date">予定日（任意）</label>
+      <label for="todo-date">予定日</label>
       <div class="date-row">
         <input type="date" id="todo-date">
         <button id="clear-date-button" type="button" class="mini-button">クリア</button>
@@ -186,10 +177,6 @@
 
       <label for="todo-text">TODO内容</label>
       <textarea id="todo-text" rows="5" maxlength="3000" placeholder="TODO内容を入力してください" required></textarea>
-
-      <label for="todo-category">カテゴリ（任意）</label>
-      <input type="text" id="todo-category" list="category-options" maxlength="50" placeholder="例：学校、仕事、趣味" autocomplete="off">
-      <datalist id="category-options"></datalist>
 
       <label for="todo-tags">タグ（カンマ区切り）</label>
       <input type="text" id="todo-tags" maxlength="500" placeholder="例：重要,提出,予定" autocomplete="off">
