@@ -154,15 +154,6 @@ body {
   outline-offset: 3px;
 }
 
-#version-links .btn.latest {
-  border-color: var(--primary);
-  background: linear-gradient(180deg, var(--surface), var(--surface-secondary));
-}
-
-#version-links .btn.last-opened {
-  border-style: dashed;
-}
-
 hr {
   width: 100%;
   margin: 2px 0;

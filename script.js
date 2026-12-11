@@ -1,10 +1,7 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-  const VERSION_KEY = "todo_last_version";
-
   const footerLink = document.getElementById("footer-link-container");
-  const versionLinks = [...document.querySelectorAll("#version-links a")];
 
   document.querySelectorAll(".year").forEach(element => {
     element.textContent = String(new Date().getFullYear());
@@ -32,21 +29,6 @@ document.addEventListener("DOMContentLoaded", () => {
       footerLink.append(link);
     }
   }
-
-  const lastVersion = localStorage.getItem(VERSION_KEY);
-
-  versionLinks.forEach(link => {
-    if (lastVersion && link.dataset.version === lastVersion) {
-      link.classList.add("last-opened");
-      link.title = "前回開いたバージョン";
-    }
-
-    link.addEventListener("click", () => {
-      if (link.dataset.version) {
-        localStorage.setItem(VERSION_KEY, link.dataset.version);
-      }
-    });
-  });
 
   const systemDark = matchMedia("(prefers-color-scheme: dark)");
   const themeColor = document.querySelector('meta[name="theme-color"]');
