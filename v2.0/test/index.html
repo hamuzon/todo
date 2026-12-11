@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdf6e3">
+  <meta name="color-scheme" content="light dark">
   <title>📝 ToDo Lists v2.0 ✏</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -18,7 +19,14 @@
       <button id="add-button" type="button">➕ 追加</button>
       <button id="export-button" type="button">💾 保存</button>
       <button id="import-button" type="button">📂 読込</button>
-      <button id="menu-toggle" type="button" aria-expanded="false">☰ メニュー</button>
+      <button
+        id="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="control-panel"
+      >
+        ☰ メニュー
+      </button>
     </div>
 
     <input
@@ -33,7 +41,13 @@
     <section id="control-panel" hidden>
       <div class="panel-header">
         <h2>メニュー</h2>
-        <button id="menu-close" type="button" class="secondary-button">閉じる</button>
+        <button
+          id="menu-close"
+          type="button"
+          class="secondary-button"
+        >
+          閉じる
+        </button>
       </div>
 
       <div class="control-grid">
@@ -49,11 +63,25 @@
         <div class="control-item">
           <label>表示フィルター</label>
           <div id="filter-buttons" class="filter-buttons">
-            <button type="button" data-filter="all" class="active">すべて</button>
-            <button type="button" data-filter="today">今日</button>
-            <button type="button" data-filter="active">未完了</button>
-            <button type="button" data-filter="completed">完了済み</button>
-            <button type="button" data-filter="overdue">期限切れ</button>
+            <button
+              type="button"
+              data-filter="all"
+              class="active"
+            >
+              すべて
+            </button>
+            <button type="button" data-filter="today">
+              今日
+            </button>
+            <button type="button" data-filter="active">
+              未完了
+            </button>
+            <button type="button" data-filter="completed">
+              完了済み
+            </button>
+            <button type="button" data-filter="overdue">
+              期限切れ
+            </button>
           </div>
         </div>
 
@@ -94,7 +122,7 @@
       </div>
     </section>
 
-    <section class="statistics">
+    <section class="statistics" aria-label="TODO統計">
       <div class="stat-card">
         <span>合計</span>
         <strong id="total-count">0</strong>
@@ -129,14 +157,23 @@
   </main>
 
   <footer>
-    <p id="save-status">起動中...</p>
+    <p id="save-status" role="status" aria-live="polite">
+      起動中...
+    </p>
   </footer>
 
   <dialog id="todo-dialog">
     <form id="todo-form">
       <div class="dialog-header">
         <h2 id="dialog-title">TODOを追加</h2>
-        <button id="dialog-close" type="button" class="icon-button" aria-label="閉じる">×</button>
+        <button
+          id="dialog-close"
+          type="button"
+          class="icon-button"
+          aria-label="閉じる"
+        >
+          ×
+        </button>
       </div>
 
       <input type="hidden" id="todo-id">
@@ -177,13 +214,26 @@
       </label>
 
       <div class="dialog-buttons">
-        <button id="delete-button" type="button" class="danger-button" hidden>
+        <button
+          id="delete-button"
+          type="button"
+          class="danger-button"
+          hidden
+        >
           削除
         </button>
-        <button id="cancel-button" type="button" class="secondary-button">
+
+        <button
+          id="cancel-button"
+          type="button"
+          class="secondary-button"
+        >
           閉じる
         </button>
-        <button type="submit">保存</button>
+
+        <button type="submit">
+          保存
+        </button>
       </div>
     </form>
   </dialog>
