@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -6,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fdf6e3">
   <meta name="color-scheme" content="light dark">
+  <meta name="description" content="シンプルで使いやすいTODOリスト。日付・開始時刻・終了時刻・カテゴリ・タグでタスクを管理できます。">
   <title>📝 ToDo Lists v2.0 ✏</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=22">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <script src="script.js" defer></script>
+  <script src="script.js?v=22" defer></script>
 </head>
 <body>
   <header class="header">
-    <h1>📝 ToDo Lists ✏</h1>
+    <h1>📝 ToDo Lists ✏ <span class="version">v2.0</span></h1>
 
     <div class="header-buttons">
       <button id="add-button" type="button">➕ 追加</button>
@@ -63,25 +63,11 @@
         <div class="control-item">
           <label>表示フィルター</label>
           <div id="filter-buttons" class="filter-buttons">
-            <button
-              type="button"
-              data-filter="all"
-              class="active"
-            >
-              すべて
-            </button>
-            <button type="button" data-filter="today">
-              今日
-            </button>
-            <button type="button" data-filter="active">
-              未完了
-            </button>
-            <button type="button" data-filter="completed">
-              完了済み
-            </button>
-            <button type="button" data-filter="overdue">
-              期限切れ
-            </button>
+            <button type="button" data-filter="all" class="active">すべて</button>
+            <button type="button" data-filter="today">今日</button>
+            <button type="button" data-filter="active">未完了</button>
+            <button type="button" data-filter="completed">完了済み</button>
+            <button type="button" data-filter="overdue">期限切れ</button>
           </div>
         </div>
 
@@ -181,13 +167,27 @@
       <label for="todo-date">日付</label>
       <input type="date" id="todo-date" required>
 
-      <label for="todo-time">時刻（任意）</label>
-      <input type="time" id="todo-time">
+      <div class="time-fields">
+        <div class="form-field">
+          <label for="todo-start-time">開始時刻（任意）</label>
+          <input type="time" id="todo-start-time">
+        </div>
+
+        <div class="form-field">
+          <label for="todo-end-time">終了時刻（任意）</label>
+          <input type="time" id="todo-end-time">
+        </div>
+      </div>
+
+      <p class="field-hint">
+        開始時刻と終了時刻は個別に設定できます。両方空欄でも登録できます。
+      </p>
 
       <label for="todo-text">TODO内容</label>
       <textarea
         id="todo-text"
         rows="5"
+        maxlength="3000"
         placeholder="TODO内容を入力してください"
         required
       ></textarea>
@@ -197,6 +197,7 @@
         type="text"
         id="todo-category"
         list="category-options"
+        maxlength="50"
         placeholder="例：学校、仕事、趣味"
       >
       <datalist id="category-options"></datalist>
@@ -205,6 +206,7 @@
       <input
         type="text"
         id="todo-tags"
+        maxlength="500"
         placeholder="例：重要,提出,予定"
       >
 
@@ -223,17 +225,19 @@
           削除
         </button>
 
-        <button
-          id="cancel-button"
-          type="button"
-          class="secondary-button"
-        >
-          閉じる
-        </button>
+        <div class="dialog-buttons-right">
+          <button
+            id="cancel-button"
+            type="button"
+            class="secondary-button"
+          >
+            閉じる
+          </button>
 
-        <button type="submit">
-          保存
-        </button>
+          <button type="submit" class="primary-button">
+            保存
+          </button>
+        </div>
       </div>
     </form>
   </dialog>
