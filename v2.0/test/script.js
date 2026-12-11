@@ -5,453 +5,422 @@ const STORAGE_KEY = "todo_events_V2.0";
 const BACKUP_KEY = "todo_events_V2.0_backups";
 const MAX_BACKUPS = 10;
 
-const $ = (selector) => document.querySelector(selector);
-
+const elements = {};
 let todos = [];
-
-let settings = {
-  theme: "system",
-  tagColors: {}
-};
-
 let currentFilter = "all";
 let currentSort = "date-asc";
-let currentCategory = "all";
-let editingId = null;
-let initialized = false;
+let currentTheme = "system";
 let storageLoadError = false;
-
-const el = {};
-
-const themeMedia = window.matchMedia(
-  "(prefers-color-scheme: dark)"
-);
+let isInitialized = false;
 
 function bindElements() {
   const selectors = {
-    menuToggle: "#menu-toggle",
-    menuClose: "#menu-close",
-    controlPanel: "#control-panel",
     addButton: "#add-button",
+    exportButton: "#export-button",
+    importButton: "#import-button",
+    importFile: "#import-file",
+    menuToggle: "#menu-toggle",
+    controlPanel: "#control-panel",
+    menuClose: "#menu-close",
     searchInput: "#search-input",
     filterButtons: "#filter-buttons",
     categoryFilter: "#category-filter",
     sortSelect: "#sort-select",
     themeSelect: "#theme-select",
-    todoList: "#todo-list",
-    emptyMessage: "#empty-message",
+    backupButton: "#backup-button",
     totalCount: "#total-count",
     activeCount: "#active-count",
     completedCount: "#completed-count",
     overdueCount: "#overdue-count",
     resultCount: "#result-count",
+    todoList: "#todo-list",
+    emptyMessage: "#empty-message",
     saveStatus: "#save-status",
-    dialog: "#todo-dialog",
-    form: "#todo-form",
+    todoDialog: "#todo-dialog",
+    todoForm: "#todo-form",
     dialogTitle: "#dialog-title",
     dialogClose: "#dialog-close",
-    cancelButton: "#cancel-button",
-    deleteButton: "#delete-button",
     todoId: "#todo-id",
     todoDate: "#todo-date",
-    todoTime: "#todo-time",
+    todoStartTime: "#todo-start-time",
+    todoEndTime: "#todo-end-time",
     todoText: "#todo-text",
     todoCategory: "#todo-category",
     todoTags: "#todo-tags",
     todoCompleted: "#todo-completed",
     categoryOptions: "#category-options",
-    exportButton: "#export-button",
-    importButton: "#import-button",
-    importFile: "#import-file",
-    backupButton: "#backup-button"
+    deleteButton: "#delete-button",
+    cancelButton: "#cancel-button"
   };
 
   for (const [key, selector] of Object.entries(selectors)) {
-    el[key] = $(selector);
+    const element = document.querySelector(selector);
 
-    if (!el[key]) {
+    if (!element) {
       throw new Error(`HTML要素が見つかりません: ${selector}`);
     }
+
+    elements[key] = element;
   }
 }
 
 function createId() {
-  return globalThis.crypto?.randomUUID?.() ??
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-function todayString() {
-  const date = new Date();
+function getToday() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
 
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0")
-  ].join("-");
-}
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[character]);
+  return `${year}-${month}-${day}`;
 }
 
 function isValidDate(value) {
-  if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(value)
-  ) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
 
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(`${value}T00:00:00`);
 
-  return date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day;
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.getFullYear() === Number(value.slice(0, 4)) &&
+    date.getMonth() + 1 === Number(value.slice(5, 7)) &&
+    date.getDate() === Number(value.slice(8, 10))
+  );
 }
 
 function isValidTime(value) {
-  return value === "" ||
-    (
-      typeof value === "string" &&
-      /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
-    );
+  return value === "" || (
+    typeof value === "string" &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+  );
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => {
+    const replacements = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+
+    return replacements[character];
+  });
 }
 
 function normalizeTags(value) {
-  const source = Array.isArray(value)
-    ? value
-    : typeof value === "string"
-      ? value.split(/[,、，]/)
-      : [];
-
-  return [
-    ...new Set(
-      source
-        .map((tag) => String(tag).trim())
+  if (Array.isArray(value)) {
+    return [...new Set(
+      value
+        .map(tag => String(tag).trim())
         .filter(Boolean)
-    )
-  ];
+    )];
+  }
+
+  if (typeof value === "string") {
+    return [...new Set(
+      value
+        .split(/[,、，]/)
+        .map(tag => tag.trim())
+        .filter(Boolean)
+    )];
+  }
+
+  return [];
 }
 
-function normalizeTagColors(value) {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    Array.isArray(value)
-  ) {
-    return {};
+function normalizeTodo(item, index = 0) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    throw new Error("TODOデータの形式が正しくありません。");
   }
 
-  const result = {};
+  const date = String(item.date ?? "");
+  const text = String(item.text ?? item.title ?? "").trim();
 
-  for (const [tag, color] of Object.entries(value)) {
-    if (
-      typeof color === "string" &&
-      /^#[0-9a-fA-F]{6}$/.test(color)
-    ) {
-      result[tag] = color;
-    }
+  if (!isValidDate(date)) {
+    throw new Error("TODOの日付が正しくありません。");
   }
 
-  return result;
-}
-
-function normalizeTodo(todo) {
-  if (!todo || typeof todo !== "object" || Array.isArray(todo)) {
-    return null;
+  if (!text) {
+    throw new Error("TODOの内容が空です。");
   }
 
-  const date = String(todo.date ?? "");
-  const text = String(todo.text ?? "");
-  const time = String(todo.time ?? "");
+  const startTime = String(item.startTime ?? item.time ?? "");
+  const endTime = String(item.endTime ?? "");
 
-  if (
-    !isValidDate(date) ||
-    !text.trim() ||
-    !isValidTime(time)
-  ) {
-    return null;
+  if (!isValidTime(startTime) || !isValidTime(endTime)) {
+    throw new Error("TODOの時刻が正しくありません。");
   }
+
+  const createdAt = item.createdAt
+    ? String(item.createdAt)
+    : new Date().toISOString();
 
   return {
-    id: String(todo.id || createId()),
+    id: String(item.id || createId()),
     date,
-    time,
+    startTime,
+    endTime,
     text,
-    category: String(todo.category ?? "").trim(),
-    tags: normalizeTags(todo.tags),
-    completed: Boolean(todo.completed),
-    createdAt: Number(todo.createdAt) || Date.now(),
-    updatedAt: Number(todo.updatedAt) || Date.now(),
-    order: Number.isFinite(Number(todo.order))
-      ? Number(todo.order)
-      : 0
+    category: String(item.category ?? "").trim(),
+    tags: normalizeTags(item.tags),
+    completed: Boolean(item.completed),
+    createdAt,
+    updatedAt: String(item.updatedAt || createdAt),
+    order: Number.isFinite(Number(item.order))
+      ? Number(item.order)
+      : index
   };
 }
 
 function normalizeData(data) {
-  if (
-    !data ||
-    typeof data !== "object" ||
-    Array.isArray(data) ||
-    !Array.isArray(data.todos)
-  ) {
-    throw new Error("TODOデータの形式が正しくありません。");
+  const sourceTodos = Array.isArray(data)
+    ? data
+    : data?.todos;
+
+  if (!Array.isArray(sourceTodos)) {
+    throw new Error("TODOデータが見つかりません。");
   }
 
-  const normalizedTodos = data.todos.map(normalizeTodo);
-
-  if (normalizedTodos.some((todo) => !todo)) {
-    throw new Error(
-      "不正なTODOデータが含まれています。データは変更していません。"
-    );
-  }
-
-  const sourceSettings = data.settings ?? {};
-
-  return {
-    todos: normalizedTodos,
-    settings: {
-      theme: ["system", "light", "dark"].includes(
-        sourceSettings.theme
-      )
-        ? sourceSettings.theme
-        : "system",
-      tagColors: normalizeTagColors(
-        sourceSettings.tagColors
-      )
+  if (data && !Array.isArray(data)) {
+    if (data.app && data.app !== "todo-list") {
+      throw new Error("別のアプリのデータです。");
     }
-  };
+
+    if (data.version && !["1.0", "1.1", "2.0"].includes(String(data.version))) {
+      throw new Error("対応していないデータバージョンです。");
+    }
+  }
+
+  return sourceTodos.map((item, index) => normalizeTodo(item, index));
 }
 
 function loadStorage() {
   const raw = localStorage.getItem(STORAGE_KEY);
 
   if (!raw) {
-    return false;
+    todos = [];
+    return;
   }
 
-  const data = normalizeData(JSON.parse(raw));
-
-  todos = data.todos;
-  settings = data.settings;
-
-  return true;
+  try {
+    const data = JSON.parse(raw);
+    todos = normalizeData(data);
+  } catch (error) {
+    storageLoadError = true;
+    todos = [];
+    console.error("保存データの読み込みに失敗しました。", error);
+    setStatus("保存データを読み込めません。JSONを確認してください。");
+  }
 }
 
-function buildData() {
+function createData() {
   return {
     app: "todo-list",
     version: TODO_VERSION,
     savedAt: new Date().toISOString(),
-    todos,
+    todos: todos.map(todo => ({ ...todo, tags: [...todo.tags] })),
     settings: {
-      app: "todo-list",
-      version: TODO_VERSION,
-      theme: settings.theme,
-      tagColors: settings.tagColors
+      theme: currentTheme,
+      sort: currentSort
     }
   };
 }
 
-function getBackupList() {
+function saveBackupSnapshot(data) {
   try {
-    const raw = localStorage.getItem(BACKUP_KEY);
-    const list = raw ? JSON.parse(raw) : [];
+    const raw = localStorage.getItem(STORAGE_KEY);
 
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-function createBackup() {
-  const current = localStorage.getItem(STORAGE_KEY);
-
-  if (!current) {
-    return;
-  }
-
-  const backups = getBackupList();
-
-  if (backups[0]?.data === current) {
-    return;
-  }
-
-  backups.unshift({
-    savedAt: new Date().toISOString(),
-    data: current
-  });
-
-  try {
-    localStorage.setItem(
-      BACKUP_KEY,
-      JSON.stringify(backups.slice(0, MAX_BACKUPS))
-    );
-  } catch (error) {
-    console.error("バックアップの作成に失敗しました:", error);
-  }
-}
-
-function saveData(makeBackup = true) {
-  if (storageLoadError) {
-    alert(
-      "保存データに問題があるため、通常の保存を停止しています。\nデータを保護するため、JSONから正常なデータを読み込んでください。"
-    );
-
-    return false;
-  }
-
-  try {
-    const previous = localStorage.getItem(STORAGE_KEY);
-
-    if (makeBackup && previous) {
-      createBackup();
+    if (!raw) {
+      return;
     }
 
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(buildData())
-    );
+    let backups = [];
 
-    el.saveStatus.textContent =
-      `保存済み ${new Date().toLocaleTimeString("ja-JP")}`;
+    try {
+      backups = JSON.parse(localStorage.getItem(BACKUP_KEY) || "[]");
+    } catch {
+      backups = [];
+    }
 
-    render();
+    if (!Array.isArray(backups)) {
+      backups = [];
+    }
 
+    backups.unshift({
+      savedAt: new Date().toISOString(),
+      data: JSON.parse(raw)
+    });
+
+    backups = backups.slice(0, MAX_BACKUPS);
+
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(backups));
+  } catch (error) {
+    console.warn("バックアップを作成できませんでした。", error);
+  }
+}
+
+function saveData() {
+  if (storageLoadError) {
+    setStatus("保存停止中：元の保存データを保護しています。");
+    return false;
+  }
+
+  try {
+    const data = createData();
+    const serialized = JSON.stringify(data);
+
+    saveBackupSnapshot(data);
+    localStorage.setItem(STORAGE_KEY, serialized);
+
+    setStatus(`保存しました ${new Date().toLocaleTimeString("ja-JP")}`);
     return true;
   } catch (error) {
-    console.error("保存に失敗しました:", error);
-
-    el.saveStatus.textContent =
-      `保存エラー: ${error.message}`;
-
-    alert(
-      "保存に失敗しました。ストレージの空き容量を確認してください。"
-    );
-
+    console.error("保存に失敗しました。", error);
+    setStatus("保存に失敗しました。ストレージ容量を確認してください。");
     return false;
   }
 }
 
-function applyTheme() {
-  if (settings.theme === "system") {
-    document.documentElement.dataset.theme =
-      themeMedia.matches ? "dark" : "light";
-  } else {
-    document.documentElement.dataset.theme =
-      settings.theme;
+function setStatus(message) {
+  if (elements.saveStatus) {
+    elements.saveStatus.textContent = message;
   }
 }
 
-function handleSystemThemeChange() {
-  if (settings.theme === "system") {
-    applyTheme();
+function applyTheme(theme, shouldSave = false) {
+  currentTheme = ["system", "light", "dark"].includes(theme)
+    ? theme
+    : "system";
+
+  let actualTheme = currentTheme;
+
+  if (currentTheme === "system") {
+    actualTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  document.documentElement.dataset.theme = actualTheme;
+  document.documentElement.style.colorScheme = actualTheme;
+
+  if (elements.themeSelect) {
+    elements.themeSelect.value = currentTheme;
+  }
+
+  if (shouldSave) {
+    saveData();
   }
 }
 
-function formatDate(value) {
-  const [year, month, day] = value.split("-").map(Number);
+function isOverdue(todo) {
+  return !todo.completed && todo.date < getToday();
+}
+
+function formatDate(dateString) {
+  if (!isValidDate(dateString)) {
+    return dateString;
+  }
+
+  const date = new Date(`${dateString}T00:00:00`);
 
   return new Intl.DateTimeFormat("ja-JP", {
     year: "numeric",
     month: "long",
     day: "numeric",
     weekday: "short"
-  }).format(new Date(year, month - 1, day));
+  }).format(date);
 }
 
-function isOverdue(todo) {
-  return !todo.completed && todo.date < todayString();
+function formatTime(todo) {
+  const start = todo.startTime || "";
+  const end = todo.endTime || "";
+
+  if (start && end) {
+    return `${start} ～ ${end}`;
+  }
+
+  if (start) {
+    return start;
+  }
+
+  if (end) {
+    return `～ ${end}`;
+  }
+
+  return "";
 }
 
 function getCategories() {
-  return [
-    ...new Set(
-      todos
-        .map((todo) => todo.category)
-        .filter(Boolean)
-    )
-  ].sort((a, b) => a.localeCompare(b, "ja"));
+  return [...new Set(
+    todos
+      .map(todo => todo.category.trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "ja"));
 }
 
-function updateCategoryOptions() {
+function renderCategories() {
   const categories = getCategories();
+  const selected = elements.categoryFilter.value || "all";
 
-  el.categoryFilter.innerHTML =
-    '<option value="all">すべてのカテゴリ</option>' +
-    categories.map((category) =>
+  elements.categoryFilter.innerHTML = [
+    '<option value="all">すべてのカテゴリ</option>',
+    ...categories.map(category =>
       `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`
-    ).join("");
+    )
+  ].join("");
 
-  el.categoryOptions.innerHTML =
-    categories.map((category) =>
-      `<option value="${escapeHTML(category)}"></option>`
-    ).join("");
+  elements.categoryFilter.value = categories.includes(selected)
+    ? selected
+    : "all";
 
-  if (!categories.includes(currentCategory)) {
-    currentCategory = "all";
-  }
-
-  el.categoryFilter.value = currentCategory;
+  elements.categoryOptions.innerHTML = categories
+    .map(category => `<option value="${escapeHTML(category)}"></option>`)
+    .join("");
 }
 
 function getVisibleTodos() {
-  const search = el.searchInput.value
-    .trim()
-    .toLocaleLowerCase("ja");
+  const search = elements.searchInput.value.trim().toLocaleLowerCase();
+  const category = elements.categoryFilter.value;
 
-  const result = todos.filter((todo) => {
-    if (
-      currentFilter === "today" &&
-      todo.date !== todayString()
-    ) {
+  let result = todos.filter(todo => {
+    if (currentFilter === "today" && todo.date !== getToday()) {
       return false;
     }
 
-    if (
-      currentFilter === "active" &&
-      todo.completed
-    ) {
+    if (currentFilter === "active" && todo.completed) {
       return false;
     }
 
-    if (
-      currentFilter === "completed" &&
-      !todo.completed
-    ) {
+    if (currentFilter === "completed" && !todo.completed) {
       return false;
     }
 
-    if (
-      currentFilter === "overdue" &&
-      !isOverdue(todo)
-    ) {
+    if (currentFilter === "overdue" && !isOverdue(todo)) {
       return false;
     }
 
-    if (
-      currentCategory !== "all" &&
-      todo.category !== currentCategory
-    ) {
+    if (category !== "all" && todo.category !== category) {
       return false;
     }
 
     if (search) {
-      const content = [
+      const searchable = [
         todo.text,
         todo.category,
         ...todo.tags
-      ].join(" ").toLocaleLowerCase("ja");
+      ].join(" ").toLocaleLowerCase();
 
-      if (!content.includes(search)) {
+      if (!searchable.includes(search)) {
         return false;
       }
     }
@@ -459,130 +428,144 @@ function getVisibleTodos() {
     return true;
   });
 
-  result.sort((a, b) => {
-    if (currentSort === "date-desc") {
-      return b.date.localeCompare(a.date) ||
-        a.order - b.order ||
-        a.time.localeCompare(b.time);
+  const compareDate = (a, b) => {
+    const dateComparison = a.date.localeCompare(b.date);
+
+    if (dateComparison !== 0) {
+      return dateComparison;
     }
 
-    if (currentSort === "created-asc") {
-      return a.createdAt - b.createdAt;
+    const aTime = a.startTime || a.endTime || "99:99";
+    const bTime = b.startTime || b.endTime || "99:99";
+
+    const timeComparison = aTime.localeCompare(bTime);
+
+    if (timeComparison !== 0) {
+      return timeComparison;
     }
 
-    if (currentSort === "created-desc") {
-      return b.createdAt - a.createdAt;
-    }
+    return a.order - b.order;
+  };
 
-    if (currentSort === "text-asc") {
-      return a.text.localeCompare(b.text, "ja");
-    }
+  switch (currentSort) {
+    case "date-asc":
+      result.sort(compareDate);
+      break;
 
-    return a.date.localeCompare(b.date) ||
-      a.order - b.order ||
-      a.time.localeCompare(b.time);
-  });
+    case "date-desc":
+      result.sort((a, b) => compareDate(b, a));
+      break;
+
+    case "created-asc":
+      result.sort((a, b) =>
+        a.createdAt.localeCompare(b.createdAt)
+      );
+      break;
+
+    case "created-desc":
+      result.sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt)
+      );
+      break;
+
+    case "text-asc":
+      result.sort((a, b) =>
+        a.text.localeCompare(b.text, "ja")
+      );
+      break;
+
+    case "manual":
+      result.sort((a, b) => a.order - b.order);
+      break;
+  }
 
   return result;
 }
 
-function renderStats() {
+function renderStatistics() {
   const total = todos.length;
+  const completed = todos.filter(todo => todo.completed).length;
+  const overdue = todos.filter(isOverdue).length;
+  const active = total - completed;
 
-  const completed = todos.filter(
-    (todo) => todo.completed
-  ).length;
-
-  el.totalCount.textContent = total;
-  el.activeCount.textContent = total - completed;
-  el.completedCount.textContent = completed;
-
-  el.overdueCount.textContent =
-    todos.filter(isOverdue).length;
+  elements.totalCount.textContent = total;
+  elements.activeCount.textContent = active;
+  elements.completedCount.textContent = completed;
+  elements.overdueCount.textContent = overdue;
 }
 
-function renderTodo(todo, index, group) {
+function renderTodo(todo, index, groupTodos) {
+  const time = formatTime(todo);
   const overdue = isOverdue(todo);
+  const tags = todo.tags
+    .map(tag => `<span class="todo-tag">#${escapeHTML(tag)}</span>`)
+    .join("");
 
-  const tags = todo.tags.length
-    ? `<div class="todo-tags">${todo.tags.map((tag) => {
-        const color = settings.tagColors[tag];
+  const category = todo.category
+    ? `<span class="todo-category">${escapeHTML(todo.category)}</span>`
+    : "";
 
-        const style = color
-          ? ` style="--tag-color:${color};background-color:${color}22"`
-          : "";
+  const timeHTML = time
+    ? `<span class="todo-time">🕒 ${escapeHTML(time)}</span>`
+    : "";
 
-        return `<span class="todo-tag"${style}>${escapeHTML(tag)}</span>`;
-      }).join("")}</div>`
+  const overdueHTML = overdue
+    ? '<span class="overdue-label">期限切れ</span>'
+    : "";
+
+  const previousButton = index > 0
+    ? `<button type="button" data-action="up" data-id="${escapeHTML(todo.id)}" aria-label="上へ移動">↑</button>`
+    : "";
+
+  const nextButton = index < groupTodos.length - 1
+    ? `<button type="button" data-action="down" data-id="${escapeHTML(todo.id)}" aria-label="下へ移動">↓</button>`
     : "";
 
   return `
-    <article class="todo-item ${todo.completed ? "completed" : ""} ${overdue ? "overdue" : ""}">
+    <article class="todo-item ${todo.completed ? "completed" : ""}" data-id="${escapeHTML(todo.id)}">
       <input
         class="todo-check"
         type="checkbox"
-        data-action="complete"
+        data-action="toggle"
         data-id="${escapeHTML(todo.id)}"
-        aria-label="完了状態を切り替える"
+        aria-label="完了状態を変更"
         ${todo.completed ? "checked" : ""}
       >
 
       <div class="todo-content">
-        <div class="todo-meta">
-          ${todo.time
-            ? `<span class="todo-time">${escapeHTML(todo.time)}</span>`
-            : ""}
-          ${todo.category
-            ? `<span class="todo-category">${escapeHTML(todo.category)}</span>`
-            : ""}
-          ${overdue
-            ? '<span class="overdue-label">期限切れ</span>'
-            : ""}
+        <div class="todo-title-row">
+          <span class="todo-text">${escapeHTML(todo.text)}</span>
+          ${overdueHTML}
         </div>
 
-        <p class="todo-text">${escapeHTML(todo.text)}</p>
-
-        ${tags}
+        <div class="todo-meta">
+          ${timeHTML}
+          ${category}
+          ${tags ? `<span class="todo-tags">${tags}</span>` : ""}
+        </div>
       </div>
 
       <div class="todo-actions">
+        ${previousButton}
+        ${nextButton}
         <button
-          class="small-button"
           type="button"
-          data-action="up"
-          data-id="${escapeHTML(todo.id)}"
-          aria-label="上へ移動"
-          ${index === 0 ? "disabled" : ""}
-        >↑</button>
-
-        <button
-          class="small-button"
-          type="button"
-          data-action="down"
-          data-id="${escapeHTML(todo.id)}"
-          aria-label="下へ移動"
-          ${index === group.length - 1 ? "disabled" : ""}
-        >↓</button>
-
-        <button
-          class="small-button"
-          type="button"
+          class="edit-button"
           data-action="edit"
           data-id="${escapeHTML(todo.id)}"
-        >編集</button>
+        >
+          編集
+        </button>
       </div>
     </article>
   `;
 }
 
-function render() {
-  updateCategoryOptions();
-  renderStats();
-
-  const visible = getVisibleTodos();
+function renderTodoList() {
+  const visibleTodos = getVisibleTodos();
   const groups = new Map();
 
-  for (const todo of visible) {
+  for (const todo of visibleTodos) {
     if (!groups.has(todo.date)) {
       groups.set(todo.date, []);
     }
@@ -590,292 +573,250 @@ function render() {
     groups.get(todo.date).push(todo);
   }
 
-  const entries = [...groups.entries()];
+  let html = "";
 
-  el.todoList.innerHTML = entries.map(([date, group]) => `
-    <section class="date-group">
-      <div class="date-heading">
-        <h3>${escapeHTML(formatDate(date))}</h3>
-        <small>${group.length}件</small>
-      </div>
+  for (const [date, groupTodos] of groups) {
+    html += `
+      <section class="date-group">
+        <h3 class="date-heading">
+          ${escapeHTML(formatDate(date))}
+          <span class="date-heading-count">${groupTodos.length}件</span>
+        </h3>
+        ${groupTodos.map((todo, index) =>
+          renderTodo(todo, index, groupTodos)
+        ).join("")}
+      </section>
+    `;
+  }
 
-      ${group.map((todo, index) =>
-        renderTodo(todo, index, group)
-      ).join("")}
-    </section>
-  `).join("");
+  elements.todoList.innerHTML = html;
+  elements.resultCount.textContent = `${visibleTodos.length}件`;
 
-  el.emptyMessage.hidden = visible.length !== 0;
-  el.resultCount.textContent = `${visible.length}件`;
+  elements.emptyMessage.hidden = visibleTodos.length !== 0;
+  elements.todoList.hidden = visibleTodos.length === 0;
+}
+
+function render() {
+  renderStatistics();
+  renderCategories();
+  renderTodoList();
 }
 
 function openAddDialog() {
-  editingId = null;
+  elements.todoForm.reset();
 
-  el.form.reset();
+  elements.todoId.value = "";
+  elements.todoDate.value = getToday();
+  elements.todoStartTime.value = "";
+  elements.todoEndTime.value = "";
+  elements.dialogTitle.textContent = "TODOを追加";
+  elements.deleteButton.hidden = true;
 
-  el.dialogTitle.textContent = "TODOを追加";
-  el.todoId.value = "";
-  el.todoDate.value = todayString();
-  el.todoTime.value = "";
-  el.deleteButton.hidden = true;
-
-  el.dialog.showModal();
-  el.todoText.focus();
+  elements.todoDialog.showModal();
+  elements.todoText.focus();
 }
 
 function openEditDialog(id) {
-  const todo = todos.find(
-    (item) => item.id === id
-  );
+  const todo = todos.find(item => item.id === id);
 
   if (!todo) {
     return;
   }
 
-  editingId = id;
+  elements.todoForm.reset();
 
-  el.dialogTitle.textContent = "TODOを編集";
-  el.todoId.value = todo.id;
-  el.todoDate.value = todo.date;
-  el.todoTime.value = todo.time;
-  el.todoText.value = todo.text;
-  el.todoCategory.value = todo.category;
-  el.todoTags.value = todo.tags.join(", ");
-  el.todoCompleted.checked = todo.completed;
-  el.deleteButton.hidden = false;
+  elements.todoId.value = todo.id;
+  elements.todoDate.value = todo.date;
+  elements.todoStartTime.value = todo.startTime;
+  elements.todoEndTime.value = todo.endTime;
+  elements.todoText.value = todo.text;
+  elements.todoCategory.value = todo.category;
+  elements.todoTags.value = todo.tags.join(",");
+  elements.todoCompleted.checked = todo.completed;
 
-  el.dialog.showModal();
-}
+  elements.dialogTitle.textContent = "TODOを編集";
+  elements.deleteButton.hidden = false;
 
-function closeDialog() {
-  if (el.dialog.open) {
-    el.dialog.close();
-  }
+  elements.todoDialog.showModal();
+  elements.todoText.focus();
 }
 
 function saveTodo(event) {
   event.preventDefault();
 
-  if (storageLoadError) {
-    alert("保存データに問題があるため、JSONを読み込んでから操作してください。");
+  const id = elements.todoId.value;
+  const date = elements.todoDate.value;
+  const startTime = elements.todoStartTime.value;
+  const endTime = elements.todoEndTime.value;
+  const text = elements.todoText.value.trim();
+  const category = elements.todoCategory.value.trim();
+  const tags = normalizeTags(elements.todoTags.value);
+  const completed = elements.todoCompleted.checked;
+
+  if (!isValidDate(date)) {
+    alert("正しい日付を入力してください。");
     return;
   }
 
-  const date = el.todoDate.value;
-  const time = el.todoTime.value;
-  const text = el.todoText.value.trim();
-
-  if (
-    !isValidDate(date) ||
-    !isValidTime(time) ||
-    !text
-  ) {
-    alert("日付・時刻・内容を確認してください。");
+  if (!isValidTime(startTime) || !isValidTime(endTime)) {
+    alert("開始時刻または終了時刻が正しくありません。");
     return;
   }
 
-  const now = Date.now();
+  if (!text) {
+    alert("TODO内容を入力してください。");
+    elements.todoText.focus();
+    return;
+  }
 
-  const data = {
-    date,
-    time,
-    text,
-    category: el.todoCategory.value.trim(),
-    tags: normalizeTags(el.todoTags.value),
-    completed: el.todoCompleted.checked,
-    updatedAt: now
-  };
+  const previousTodos = todos.map(todo => ({ ...todo, tags: [...todo.tags] }));
+  const now = new Date().toISOString();
 
-  if (editingId) {
-    const index = todos.findIndex(
-      (todo) => todo.id === editingId
-    );
+  if (id) {
+    const index = todos.findIndex(todo => todo.id === id);
 
-    if (index !== -1) {
-      const oldTodo = todos[index];
-
-      const newOrder = oldTodo.date === date
-        ? oldTodo.order
-        : todos
-            .filter((todo) => todo.date === date)
-            .reduce(
-              (max, todo) => Math.max(max, todo.order),
-              -1
-            ) + 1;
-
-      todos[index] = {
-        ...oldTodo,
-        ...data,
-        order: newOrder
-      };
+    if (index === -1) {
+      alert("編集対象のTODOが見つかりません。");
+      return;
     }
+
+    todos[index] = {
+      ...todos[index],
+      date,
+      startTime,
+      endTime,
+      text,
+      category,
+      tags,
+      completed,
+      updatedAt: now
+    };
   } else {
-    const maxOrder = todos
-      .filter((todo) => todo.date === date)
-      .reduce(
-        (max, todo) => Math.max(max, todo.order),
-        -1
-      );
+    const maxOrder = todos.reduce(
+      (maximum, todo) => Math.max(maximum, todo.order),
+      -1
+    );
 
     todos.push({
       id: createId(),
-      ...data,
+      date,
+      startTime,
+      endTime,
+      text,
+      category,
+      tags,
+      completed,
       createdAt: now,
+      updatedAt: now,
       order: maxOrder + 1
     });
   }
 
-  if (saveData()) {
-    closeDialog();
-  }
-}
-
-function deleteTodo() {
-  if (!editingId) {
+  if (!saveData()) {
+    todos = previousTodos;
+    render();
     return;
   }
 
-  if (!confirm("このTODOを削除しますか？")) {
+  elements.todoDialog.close();
+  render();
+}
+
+function deleteTodo() {
+  const id = elements.todoId.value;
+
+  if (!id) {
+    return;
+  }
+
+  const todo = todos.find(item => item.id === id);
+
+  if (!todo) {
+    return;
+  }
+
+  if (!confirm(`「${todo.text}」を削除しますか？`)) {
     return;
   }
 
   const previousTodos = todos;
+  todos = todos.filter(item => item.id !== id);
 
-  todos = todos.filter(
-    (todo) => todo.id !== editingId
-  );
-
-  if (saveData()) {
-    closeDialog();
-  } else {
+  if (!saveData()) {
     todos = previousTodos;
-    render();
-  }
-}
-
-function toggleCompleted(id, completed) {
-  if (storageLoadError) {
-    alert("保存データに問題があるため、JSONを読み込んでから操作してください。");
     render();
     return;
   }
 
-  const todo = todos.find(
-    (item) => item.id === id
-  );
+  elements.todoDialog.close();
+  render();
+}
+
+function toggleCompleted(id, completed) {
+  const todo = todos.find(item => item.id === id);
 
   if (!todo) {
     return;
   }
 
   const previous = todo.completed;
-
   todo.completed = completed;
-  todo.updatedAt = Date.now();
+  todo.updatedAt = new Date().toISOString();
 
   if (!saveData()) {
     todo.completed = previous;
     render();
-  }
-}
-
-function moveTodo(id, direction) {
-  if (storageLoadError) {
     return;
   }
-
-  const todo = todos.find(
-    (item) => item.id === id
-  );
-
-  if (!todo) {
-    return;
-  }
-
-  const group = todos
-    .filter((item) => item.date === todo.date)
-    .sort(
-      (a, b) =>
-        a.order - b.order ||
-        a.createdAt - b.createdAt
-    );
-
-  const index = group.findIndex(
-    (item) => item.id === id
-  );
-
-  const target = index + direction;
-
-  if (
-    target < 0 ||
-    target >= group.length
-  ) {
-    return;
-  }
-
-  const first = group[index];
-  const second = group[target];
-
-  const temporary = first.order;
-
-  first.order = second.order;
-  second.order = temporary;
-
-  currentSort = "manual";
-  el.sortSelect.value = "manual";
-
-  if (!saveData()) {
-    first.order = temporary;
-    second.order = temporary;
-    render();
-  }
-}
-
-function setFilter(filter) {
-  const allowed = [
-    "all",
-    "today",
-    "active",
-    "completed",
-    "overdue"
-  ];
-
-  if (!allowed.includes(filter)) {
-    return;
-  }
-
-  currentFilter = filter;
-
-  el.filterButtons
-    .querySelectorAll("[data-filter]")
-    .forEach((button) => {
-      button.classList.toggle(
-        "active",
-        button.dataset.filter === filter
-      );
-    });
 
   render();
 }
 
-function toggleMenu(force) {
-  const open = typeof force === "boolean"
-    ? force
-    : el.controlPanel.hidden;
+function moveTodo(id, direction) {
+  const visibleTodos = getVisibleTodos();
+  const index = visibleTodos.findIndex(todo => todo.id === id);
 
-  el.controlPanel.hidden = !open;
+  if (index === -1) {
+    return;
+  }
 
-  el.menuToggle.setAttribute(
-    "aria-expanded",
-    String(open)
-  );
+  const targetIndex = index + direction;
+
+  if (targetIndex < 0 || targetIndex >= visibleTodos.length) {
+    return;
+  }
+
+  const first = visibleTodos[index];
+  const second = visibleTodos[targetIndex];
+
+  if (first.date !== second.date) {
+    return;
+  }
+
+  const firstOrder = first.order;
+  const secondOrder = second.order;
+
+  first.order = secondOrder;
+  second.order = firstOrder;
+
+  const previousSort = currentSort;
+  currentSort = "manual";
+  elements.sortSelect.value = "manual";
+
+  if (!saveData()) {
+    first.order = firstOrder;
+    second.order = secondOrder;
+    currentSort = previousSort;
+    elements.sortSelect.value = previousSort;
+  }
+
+  render();
 }
 
 function downloadJSON(data, filename) {
   const blob = new Blob(
     [JSON.stringify(data, null, 2)],
-    { type: "application/json;charset=utf-8" }
+    { type: "application/json" }
   );
 
   const url = URL.createObjectURL(blob);
@@ -883,355 +824,236 @@ function downloadJSON(data, filename) {
 
   link.href = url;
   link.download = filename;
-
   document.body.appendChild(link);
   link.click();
   link.remove();
 
-  setTimeout(
-    () => URL.revokeObjectURL(url),
-    1000
-  );
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function exportData() {
-  downloadJSON(
-    buildData(),
-    `todo-list-${todayString()}.json`
-  );
+  const data = createData();
+  const date = getToday();
+
+  downloadJSON(data, `todo-list-${date}.json`);
+  setStatus("JSONファイルを書き出しました。");
 }
 
 function exportBackup() {
-  const backups = getBackupList();
-
-  if (!backups.length) {
-    alert("保存済みバックアップはありません。");
-    return;
-  }
+  const data = createData();
 
   downloadJSON(
     {
-      app: "todo-list",
-      version: TODO_VERSION,
-      exportedAt: new Date().toISOString(),
-      backups
+      ...data,
+      backup: true,
+      backupCreatedAt: new Date().toISOString()
     },
-    `todo-list-backups-${todayString()}.json`
+    `todo-list-backup-${getToday()}.json`
   );
+
+  setStatus("バックアップを書き出しました。");
 }
 
-function importDataFile(file) {
+async function importDataFile(event) {
+  const file = event.target.files?.[0];
+
   if (!file) {
     return;
   }
 
-  const reader = new FileReader();
+  try {
+    const content = await file.text();
+    const parsed = JSON.parse(content);
+    const importedTodos = normalizeData(parsed);
 
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-
-      if (
-        parsed.app &&
-        parsed.app !== "todo-list"
-      ) {
-        throw new Error("ToDo Listsのデータではありません。");
-      }
-
-      if (
-        parsed.settings?.app &&
-        parsed.settings.app !== "todo-list"
-      ) {
-        throw new Error("ToDo Listsのデータではありません。");
-      }
-
-      const version =
-        parsed.version ?? parsed.settings?.version;
-
-      if (
-        version &&
-        version !== TODO_VERSION
-      ) {
-        throw new Error("対応していないバージョンです。");
-      }
-
-      const converted = normalizeData(parsed);
-
-      if (!confirm(
-        `TODO ${converted.todos.length}件を読み込みます。\n現在のデータはバックアップされます。`
-      )) {
-        return;
-      }
-
-      createBackup();
-
-      const previousTodos = todos;
-      const previousSettings = settings;
-
-      todos = converted.todos;
-      settings = converted.settings;
-
-      storageLoadError = false;
-
-      applyTheme();
-      el.themeSelect.value = settings.theme;
-
-      if (!saveData(false)) {
-        todos = previousTodos;
-        settings = previousSettings;
-        storageLoadError = true;
-        applyTheme();
-
-        throw new Error("読み込んだデータを保存できませんでした。");
-      }
-
-      alert("読み込みが完了しました。");
-    } catch (error) {
-      console.error("読み込みエラー:", error);
-
-      alert(
-        `読み込みに失敗しました。\n${error.message}`
-      );
-    } finally {
-      el.importFile.value = "";
+    if (!confirm(`${importedTodos.length}件のTODOを読み込みます。現在のデータは置き換えられます。よろしいですか？`)) {
+      return;
     }
-  };
 
-  reader.onerror = () => {
-    alert("ファイルを読み込めませんでした。");
-    el.importFile.value = "";
-  };
+    const previousTodos = todos;
+    const previousError = storageLoadError;
 
-  reader.readAsText(file);
+    todos = importedTodos;
+    storageLoadError = false;
+
+    if (parsed.settings && typeof parsed.settings === "object") {
+      if (["date-asc", "date-desc", "created-asc", "created-desc", "text-asc", "manual"].includes(parsed.settings.sort)) {
+        currentSort = parsed.settings.sort;
+        elements.sortSelect.value = currentSort;
+      }
+
+      if (["system", "light", "dark"].includes(parsed.settings.theme)) {
+        applyTheme(parsed.settings.theme);
+      }
+    }
+
+    if (!saveData()) {
+      todos = previousTodos;
+      storageLoadError = previousError;
+      render();
+      return;
+    }
+
+    render();
+    setStatus(`${importedTodos.length}件のTODOを読み込みました。`);
+  } catch (error) {
+    console.error("インポートに失敗しました。", error);
+    alert(`読み込みに失敗しました。\n${error.message || "JSONファイルを確認してください。"}`);
+  } finally {
+    elements.importFile.value = "";
+  }
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+
+  elements.filterButtons
+    .querySelectorAll("[data-filter]")
+    .forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.filter === currentFilter
+      );
+    });
+
+  renderTodoList();
+}
+
+function toggleMenu(show) {
+  elements.controlPanel.hidden = !show;
+  elements.menuToggle.setAttribute("aria-expanded", String(show));
 }
 
 function bindEvents() {
-  el.menuToggle.addEventListener(
-    "click",
-    () => toggleMenu()
-  );
+  elements.addButton.addEventListener("click", openAddDialog);
 
-  el.menuClose.addEventListener(
-    "click",
-    () => toggleMenu(false)
-  );
+  elements.exportButton.addEventListener("click", exportData);
 
-  el.addButton.addEventListener(
-    "click",
-    openAddDialog
-  );
+  elements.importButton.addEventListener("click", () => {
+    elements.importFile.click();
+  });
 
-  el.searchInput.addEventListener(
-    "input",
-    render
-  );
+  elements.importFile.addEventListener("change", importDataFile);
 
-  el.categoryFilter.addEventListener(
-    "change",
-    (event) => {
-      currentCategory = event.target.value;
-      render();
+  elements.menuToggle.addEventListener("click", () => {
+    toggleMenu(elements.controlPanel.hidden);
+  });
+
+  elements.menuClose.addEventListener("click", () => {
+    toggleMenu(false);
+  });
+
+  elements.searchInput.addEventListener("input", renderTodoList);
+
+  elements.categoryFilter.addEventListener("change", renderTodoList);
+
+  elements.sortSelect.addEventListener("change", () => {
+    currentSort = elements.sortSelect.value;
+    saveData();
+    renderTodoList();
+  });
+
+  elements.themeSelect.addEventListener("change", () => {
+    applyTheme(elements.themeSelect.value, true);
+  });
+
+  elements.filterButtons.addEventListener("click", event => {
+    const button = event.target.closest("[data-filter]");
+
+    if (!button) {
+      return;
     }
-  );
 
-  el.sortSelect.addEventListener(
-    "change",
-    (event) => {
-      currentSort = event.target.value;
-      render();
+    setFilter(button.dataset.filter);
+  });
+
+  elements.backupButton.addEventListener("click", exportBackup);
+
+  elements.todoForm.addEventListener("submit", saveTodo);
+
+  elements.dialogClose.addEventListener("click", () => {
+    elements.todoDialog.close();
+  });
+
+  elements.cancelButton.addEventListener("click", () => {
+    elements.todoDialog.close();
+  });
+
+  elements.deleteButton.addEventListener("click", deleteTodo);
+
+  elements.todoList.addEventListener("change", event => {
+    const checkbox = event.target.closest('[data-action="toggle"]');
+
+    if (!checkbox) {
+      return;
     }
-  );
 
-  el.themeSelect.addEventListener(
-    "change",
-    (event) => {
-      settings.theme = event.target.value;
+    toggleCompleted(checkbox.dataset.id, checkbox.checked);
+  });
 
-      applyTheme();
+  elements.todoList.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
 
-      saveData();
+    if (!button) {
+      return;
     }
-  );
 
-  el.filterButtons.addEventListener(
-    "click",
-    (event) => {
-      const button = event.target.closest(
-        "[data-filter]"
-      );
+    const id = button.dataset.id;
+    const action = button.dataset.action;
 
-      if (button) {
-        setFilter(button.dataset.filter);
+    if (action === "edit") {
+      openEditDialog(id);
+    } else if (action === "up") {
+      moveTodo(id, -1);
+    } else if (action === "down") {
+      moveTodo(id, 1);
+    }
+  });
+
+  window.matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", () => {
+      if (currentTheme === "system") {
+        applyTheme("system");
       }
+    });
+
+  elements.todoDialog.addEventListener("click", event => {
+    if (event.target === elements.todoDialog) {
+      elements.todoDialog.close();
     }
-  );
-
-  el.todoList.addEventListener(
-    "click",
-    (event) => {
-      const button = event.target.closest(
-        "button[data-action]"
-      );
-
-      if (!button) {
-        return;
-      }
-
-      const id = button.dataset.id;
-      const action = button.dataset.action;
-
-      if (action === "edit") {
-        openEditDialog(id);
-      }
-
-      if (action === "up") {
-        moveTodo(id, -1);
-      }
-
-      if (action === "down") {
-        moveTodo(id, 1);
-      }
-    }
-  );
-
-  el.todoList.addEventListener(
-    "change",
-    (event) => {
-      const checkbox = event.target.closest(
-        'input[data-action="complete"]'
-      );
-
-      if (checkbox) {
-        toggleCompleted(
-          checkbox.dataset.id,
-          checkbox.checked
-        );
-      }
-    }
-  );
-
-  el.form.addEventListener(
-    "submit",
-    saveTodo
-  );
-
-  el.dialogClose.addEventListener(
-    "click",
-    closeDialog
-  );
-
-  el.cancelButton.addEventListener(
-    "click",
-    closeDialog
-  );
-
-  el.deleteButton.addEventListener(
-    "click",
-    deleteTodo
-  );
-
-  el.exportButton.addEventListener(
-    "click",
-    exportData
-  );
-
-  el.backupButton.addEventListener(
-    "click",
-    exportBackup
-  );
-
-  el.importButton.addEventListener(
-    "click",
-    () => el.importFile.click()
-  );
-
-  el.importFile.addEventListener(
-    "change",
-    (event) => {
-      importDataFile(event.target.files[0]);
-    }
-  );
-
-  themeMedia.addEventListener(
-    "change",
-    handleSystemThemeChange
-  );
+  });
 }
 
 function initialize() {
-  if (initialized) {
-    return;
-  }
-
   try {
     bindElements();
 
-    try {
-      const loaded = loadStorage();
+    loadStorage();
 
-      if (!loaded) {
-        todos = [];
+    currentSort = "date-asc";
+    currentTheme = "system";
 
-        settings = {
-          theme: "system",
-          tagColors: {}
-        };
-      }
+    applyTheme(currentTheme);
 
-      el.saveStatus.textContent = loaded
-        ? "保存データを読み込みました"
-        : "準備完了";
-    } catch (error) {
-      console.error("保存データの読み込みに失敗しました:", error);
-
-      storageLoadError = true;
-      todos = [];
-
-      settings = {
-        theme: "system",
-        tagColors: {}
-      };
-
-      el.saveStatus.textContent =
-        "保存データに問題があります。JSONから読み込んでください。";
-    }
-
-    applyTheme();
-
-    el.themeSelect.value = settings.theme;
+    elements.sortSelect.value = currentSort;
 
     bindEvents();
-
     render();
 
-    initialized = true;
+    isInitialized = true;
 
-    console.info("ToDo Lists v2.0 initialized");
+    if (!storageLoadError) {
+      setStatus("準備完了");
+    }
   } catch (error) {
-    console.error(
-      "初期化に失敗しました:",
-      error
-    );
+    console.error("起動エラー:", error);
 
     const status = document.querySelector("#save-status");
 
     if (status) {
-      status.textContent =
-        `起動エラー: ${error.message}`;
+      status.textContent = `起動エラー: ${error.message}`;
     }
-
-    alert(
-      `ToDo Listsの起動に失敗しました。\n${error.message}`
-    );
   }
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initialize,
-    { once: true }
-  );
-} else {
-  initialize();
-}
+document.addEventListener("DOMContentLoaded", initialize);
