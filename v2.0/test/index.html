@@ -16,15 +16,10 @@
         <h1>ToDo Lists</h1>
         <span class="version">v2.0</span>
       </div>
-
       <div class="header-actions">
         <button id="menu-toggle" class="button secondary" type="button"
-          aria-expanded="false" aria-controls="control-panel">
-          ☰ メニュー
-        </button>
-        <button id="add-button" class="button primary" type="button">
-          ＋ 追加
-        </button>
+          aria-expanded="false" aria-controls="control-panel">☰ メニュー</button>
+        <button id="add-button" class="button primary" type="button">＋ 追加</button>
       </div>
     </div>
   </header>
@@ -33,14 +28,12 @@
     <section id="control-panel" class="control-panel" hidden>
       <div class="panel-heading">
         <h2>操作メニュー</h2>
-        <button id="menu-close" class="icon-button" type="button"
-          aria-label="メニューを閉じる">×</button>
+        <button id="menu-close" class="icon-button" type="button" aria-label="閉じる">×</button>
       </div>
 
       <div class="control-section">
         <label for="search-input">検索</label>
-        <input id="search-input" type="search"
-          placeholder="TODOの内容・タグ・カテゴリを検索">
+        <input id="search-input" type="search" placeholder="TODO・タグ・カテゴリを検索">
       </div>
 
       <div class="control-section">
@@ -61,7 +54,6 @@
             <option value="all">すべてのカテゴリ</option>
           </select>
         </div>
-
         <div class="control-section">
           <label for="sort-select">並び替え</label>
           <select id="sort-select">
@@ -70,9 +62,9 @@
             <option value="created-asc">追加が古い順</option>
             <option value="created-desc">追加が新しい順</option>
             <option value="text-asc">内容順</option>
+            <option value="manual">手動順</option>
           </select>
         </div>
-
         <div class="control-section">
           <label for="theme-select">テーマ</label>
           <select id="theme-select">
@@ -86,37 +78,19 @@
       <div class="control-section data-actions">
         <span class="control-label">データ管理</span>
         <div class="action-buttons">
-          <button id="export-button" class="button secondary" type="button">
-            JSON保存
-          </button>
-          <button id="import-button" class="button secondary" type="button">
-            JSON読込
-          </button>
-          <button id="backup-button" class="button secondary" type="button">
-            バックアップ保存
-          </button>
+          <button id="export-button" class="button secondary" type="button">JSON保存</button>
+          <button id="import-button" class="button secondary" type="button">JSON読込</button>
+          <button id="backup-button" class="button secondary" type="button">バックアップ保存</button>
           <input id="import-file" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
     </section>
 
-    <section class="dashboard" aria-label="TODOの状況">
-      <div class="stat-card">
-        <span class="stat-label">全体</span>
-        <strong id="total-count">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">未完了</span>
-        <strong id="active-count">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">完了</span>
-        <strong id="completed-count">0</strong>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">期限切れ</span>
-        <strong id="overdue-count">0</strong>
-      </div>
+    <section class="dashboard">
+      <div class="stat-card"><span class="stat-label">全体</span><strong id="total-count">0</strong></div>
+      <div class="stat-card"><span class="stat-label">未完了</span><strong id="active-count">0</strong></div>
+      <div class="stat-card"><span class="stat-label">完了</span><strong id="completed-count">0</strong></div>
+      <div class="stat-card"><span class="stat-label">期限切れ</span><strong id="overdue-count">0</strong></div>
     </section>
 
     <section class="list-section">
@@ -124,9 +98,7 @@
         <h2>TODO一覧</h2>
         <span id="result-count" class="result-count">0件</span>
       </div>
-
       <div id="todo-list" class="todo-list"></div>
-
       <div id="empty-message" class="empty-message" hidden>
         <p>TODOはありません。</p>
       </div>
@@ -134,16 +106,15 @@
   </main>
 
   <footer class="footer">
-    <span id="save-status">保存準備完了</span>
+    <span id="save-status">起動中...</span>
     <span id="migration-status"></span>
   </footer>
 
   <dialog id="todo-dialog" class="todo-dialog">
-    <form id="todo-form" method="dialog">
+    <form id="todo-form">
       <div class="dialog-header">
         <h2 id="dialog-title">TODOを追加</h2>
-        <button id="dialog-close" class="icon-button" type="button"
-          aria-label="閉じる">×</button>
+        <button id="dialog-close" class="icon-button" type="button" aria-label="閉じる">×</button>
       </div>
 
       <input id="todo-id" type="hidden">
@@ -160,39 +131,28 @@
 
       <div class="form-field">
         <label for="todo-text">内容 <span class="required">*</span></label>
-        <textarea id="todo-text" rows="5" required
-          placeholder="TODOの内容を入力"></textarea>
+        <textarea id="todo-text" rows="5" required placeholder="TODOの内容"></textarea>
       </div>
 
       <div class="form-field">
         <label for="todo-category">カテゴリ</label>
-        <input id="todo-category" type="text" list="category-options"
-          placeholder="例：学校、作業、買い物">
+        <input id="todo-category" type="text" list="category-options" placeholder="例：学校、作業、買い物">
         <datalist id="category-options"></datalist>
       </div>
 
       <div class="form-field">
         <label for="todo-tags">タグ</label>
-        <input id="todo-tags" type="text"
-          placeholder="カンマ区切りで入力（例：重要,提出）">
-        <small>複数のタグは「,」で区切ってね。</small>
+        <input id="todo-tags" type="text" placeholder="カンマ区切り（例：重要,提出）">
       </div>
 
       <div class="form-field checkbox-field">
-        <label>
-          <input id="todo-completed" type="checkbox">
-          完了済みにする
-        </label>
+        <label><input id="todo-completed" type="checkbox"> 完了済みにする</label>
       </div>
 
       <div class="dialog-actions">
-        <button id="delete-button" class="button danger" type="button" hidden>
-          削除
-        </button>
+        <button id="delete-button" class="button danger" type="button" hidden>削除</button>
         <span class="dialog-spacer"></span>
-        <button id="cancel-button" class="button secondary" type="button">
-          キャンセル
-        </button>
+        <button id="cancel-button" class="button secondary" type="button">キャンセル</button>
         <button class="button primary" type="submit">保存</button>
       </div>
     </form>
