@@ -1,83 +1,34 @@
-
 :root {
   color-scheme: light;
-
-  --bg: #f5f6fa;
+  --background: #fdf6e3;
   --surface: #ffffff;
-  --surface-secondary: #f0f2f7;
-
-  --text: #202331;
-  --text-secondary: #73798a;
-
-  --border: #e0e3eb;
-
-  --primary: #5267df;
-  --primary-hover: #4055c9;
-
-  --danger: #dc4b55;
-  --success: #269b69;
-
-  --shadow: 0 5px 20px rgba(30, 40, 70, 0.07);
+  --surface-secondary: #f7f1e4;
+  --text: #333333;
+  --muted: #777777;
+  --border: #e5dcc9;
+  --primary: #4c6cb3;
+  --primary-hover: #3c5998;
+  --danger: #d9534f;
+  --danger-hover: #bd3e3a;
+  --completed: #888888;
+  --shadow: 0 3px 12px rgba(0, 0, 0, 0.07);
 }
-
-
-/* ==============================
-   ダークテーマ
-============================== */
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-
-  --bg: #151720;
-  --surface: #202431;
-  --surface-secondary: #292e3d;
-
-  --text: #edf0f7;
-  --text-secondary: #a0a7b8;
-
-  --border: #383e4e;
-
-  --primary: #8293ff;
-  --primary-hover: #9ba8ff;
-
-  --danger: #ff747e;
-  --success: #58c995;
-
-  --shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+  --background: #181a20;
+  --surface: #242832;
+  --surface-secondary: #2d323e;
+  --text: #eeeeee;
+  --muted: #a5aab5;
+  --border: #3d4350;
+  --primary: #718fd8;
+  --primary-hover: #8ba5e6;
+  --danger: #e16b67;
+  --danger-hover: #ed817c;
+  --completed: #9298a5;
+  --shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
 }
-
-
-/* ==============================
-   システムテーマ
-============================== */
-
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    color-scheme: dark;
-
-    --bg: #151720;
-    --surface: #202431;
-    --surface-secondary: #292e3d;
-
-    --text: #edf0f7;
-    --text-secondary: #a0a7b8;
-
-    --border: #383e4e;
-
-    --primary: #8293ff;
-    --primary-hover: #9ba8ff;
-
-    --danger: #ff747e;
-    --success: #58c995;
-
-    --shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-  }
-}
-
-
-/* ==============================
-   基本設定
-============================== */
 
 * {
   box-sizing: border-box;
@@ -86,637 +37,269 @@
 body {
   min-width: 320px;
   min-height: 100vh;
-
   margin: 0;
-
-  background: var(--bg);
+  background: var(--background);
   color: var(--text);
-
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
-  transition:
-    background 0.2s,
-    color 0.2s;
+  font-family: "Yu Gothic", "Meiryo", "Segoe UI", sans-serif;
+  transition: background 0.2s, color 0.2s;
 }
 
 button,
 input,
-textarea,
-select {
+select,
+textarea {
   font: inherit;
 }
 
 button {
-  cursor: pointer;
-}
-
-
-/* ==============================
-   ヘッダー
-============================== */
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-
-  background: var(--surface);
-
-  border-bottom: 1px solid var(--border);
-}
-
-.header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: 16px;
-
-  width: min(1100px, calc(100% - 32px));
-  min-height: 68px;
-
-  margin: auto;
-}
-
-.header-title,
-.header-actions,
-.action-buttons,
-.dialog-actions {
-  display: flex;
-  align-items: center;
-
-  gap: 10px;
-}
-
-.header-title h1 {
-  margin: 0;
-
-  font-size: 21px;
-}
-
-.version {
-  padding: 3px 8px;
-
-  border-radius: 20px;
-
-  background: var(--surface-secondary);
-  color: var(--text-secondary);
-
-  font-size: 12px;
-}
-
-
-/* ==============================
-   メインコンテンツ
-============================== */
-
-.main {
-  width: min(1100px, calc(100% - 32px));
-
-  margin: 24px auto 48px;
-}
-
-
-/* ==============================
-   ボタン
-============================== */
-
-.button {
   min-height: 38px;
-
   padding: 8px 14px;
-
-  border: 1px solid transparent;
-  border-radius: 9px;
-
-  font-weight: 600;
-}
-
-.button.primary {
-  background: var(--primary);
-  color: #fff;
-}
-
-.button.primary:hover {
-  background: var(--primary-hover);
-}
-
-.button.secondary {
-  background: var(--surface-secondary);
-
-  border-color: var(--border);
-
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
   color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 }
 
-.button.secondary:hover {
+button:hover {
   border-color: var(--primary);
 }
 
-.button.danger {
-  background: var(--danger);
-  color: #fff;
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
-
-
-/* ==============================
-   操作メニュー
-============================== */
-
-.control-panel {
-  margin-bottom: 22px;
-
-  padding: 20px;
-
-  border: 1px solid var(--border);
-  border-radius: 14px;
-
-  background: var(--surface);
-
-  box-shadow: var(--shadow);
-}
-
-.control-panel[hidden] {
-  display: none;
-}
-
-.panel-heading,
-.list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  gap: 12px;
-}
-
-.panel-heading {
-  margin-bottom: 18px;
-}
-
-.panel-heading h2,
-.list-heading h2 {
-  margin: 0;
-
-  font-size: 17px;
-}
-
-.icon-button {
-  width: 34px;
-  height: 34px;
-
-  border: 0;
-  border-radius: 8px;
-
-  background: var(--surface-secondary);
-  color: var(--text);
-
-  font-size: 23px;
-}
-
-
-/* ==============================
-   メニュー内の操作項目
-============================== */
-
-.control-section {
-  display: flex;
-  flex-direction: column;
-
-  gap: 8px;
-
-  margin-top: 16px;
-}
-
-.control-section label,
-.control-label {
-  color: var(--text-secondary);
-
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.control-grid {
-  display: grid;
-
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-
-  gap: 14px;
-}
-
-
-/* ==============================
-   入力欄・セレクトボックス
-============================== */
 
 input,
-textarea,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 40px;
-
   padding: 9px 11px;
-
   border: 1px solid var(--border);
-  border-radius: 8px;
-
+  border-radius: 7px;
   outline: none;
-
   background: var(--surface);
   color: var(--text);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(76, 108, 179, 0.14);
 }
 
 textarea {
   resize: vertical;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  border-color: var(--primary);
-
-  box-shadow: 0 0 0 3px rgba(82, 103, 223, 0.15);
-}
-
-
-/* ==============================
-   絞り込みボタン
-============================== */
-
-.filter-buttons {
-  display: flex;
-  flex-wrap: wrap;
-
-  gap: 8px;
-}
-
-.filter-button {
-  padding: 7px 13px;
-
-  border: 1px solid var(--border);
-  border-radius: 20px;
-
-  background: var(--surface-secondary);
-  color: var(--text);
-
-  font-size: 13px;
-}
-
-.filter-button.active {
-  border-color: var(--primary);
-
-  background: var(--primary);
-  color: #fff;
-}
-
-
-/* ==============================
-   データ管理
-============================== */
-
-.data-actions {
-  padding-top: 14px;
-
-  border-top: 1px solid var(--border);
-}
-
-.action-buttons {
-  flex-wrap: wrap;
-}
-
-
-/* ==============================
-   統計情報
-============================== */
-
-.dashboard {
-  display: grid;
-
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-
-  gap: 12px;
-
-  margin-bottom: 28px;
-}
-
-.stat-card {
-  display: flex;
-  flex-direction: column;
-
-  gap: 6px;
-
-  padding: 16px;
-
-  border: 1px solid var(--border);
-  border-radius: 12px;
-
+.header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
-}
-
-.stat-label {
-  color: var(--text-secondary);
-
-  font-size: 12px;
-}
-
-.stat-card strong {
-  font-size: 25px;
-}
-
-
-/* ==============================
-   TODO一覧
-============================== */
-
-.list-heading {
-  margin-bottom: 14px;
-}
-
-.result-count {
-  color: var(--text-secondary);
-
-  font-size: 13px;
-}
-
-
-/* ==============================
-   日付ごとのグループ
-============================== */
-
-.date-group {
-  margin-bottom: 20px;
-
-  overflow: hidden;
-
-  border: 1px solid var(--border);
-  border-radius: 13px;
-
-  background: var(--surface);
-
   box-shadow: var(--shadow);
 }
 
-.date-heading {
+.header-inner {
+  display: flex;
+  max-width: 1200px;
+  margin: 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary-btn {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.primary-btn:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+.danger-btn {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.danger-btn:hover {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+}
+
+main {
+  width: min(1200px, calc(100% - 32px));
+  margin: 24px auto 40px;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(130px, 1fr)) auto;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.list-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   gap: 12px;
-
-  padding: 13px 16px;
-
-  background: var(--surface-secondary);
-
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
-.date-heading h3 {
+.list-heading p {
   margin: 0;
-
-  font-size: 15px;
 }
 
-.date-heading small {
-  color: var(--text-secondary);
+#todo-list-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-items: start;
+  gap: 16px;
 }
 
+.todo-date-block {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
 
-/* ==============================
-   TODO項目
-============================== */
+.todo-date-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.todo-date-heading small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
 
 .todo-item {
-  display: flex;
-  align-items: flex-start;
-
-  gap: 12px;
-
-  padding: 15px 16px;
-
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px;
+  padding: 11px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .todo-item:last-child {
+  padding-bottom: 0;
   border-bottom: 0;
 }
 
-.todo-item.completed .todo-content {
-  opacity: 0.55;
+.todo-checkbox {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
-
-.todo-item.completed .todo-text {
-  text-decoration: line-through;
-}
-
-
-/* ==============================
-   完了チェックボックス
-============================== */
-
-.todo-check {
-  width: 19px;
-  height: 19px;
-  min-height: auto;
-
-  margin-top: 3px;
-
-  accent-color: var(--success);
-
-  flex: 0 0 auto;
-}
-
-
-/* ==============================
-   TODO本文
-============================== */
 
 .todo-content {
   min-width: 0;
+}
 
-  flex: 1;
+.todo-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.todo-item.completed .todo-text {
+  color: var(--completed);
+  text-decoration: line-through;
 }
 
 .todo-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-
-  gap: 7px;
-
-  margin-bottom: 6px;
-}
-
-.todo-time {
-  color: var(--primary);
-
-  font-size: 12px;
-  font-weight: 700;
+  gap: 5px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .todo-category,
 .todo-tag {
   display: inline-block;
-
-  padding: 3px 8px;
-
-  border-radius: 20px;
-
+  padding: 3px 7px;
+  border-radius: 5px;
   background: var(--surface-secondary);
-  color: var(--text-secondary);
-
-  font-size: 11px;
 }
 
-.todo-text {
-  margin: 0;
-
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-
-  line-height: 1.65;
-}
-
-
-/* ==============================
-   タグ
-============================== */
-
-.todo-tags {
+.todo-item-actions {
   display: flex;
   flex-wrap: wrap;
-
   gap: 5px;
-
-  margin-top: 8px;
+  margin-top: 9px;
 }
 
-.todo-tag {
-  background: var(--tag-bg, var(--surface-secondary));
-  color: var(--tag-color, var(--text-secondary));
-}
-
-
-/* ==============================
-   期限切れ
-============================== */
-
-.todo-item.overdue:not(.completed) .todo-text {
-  color: var(--danger);
-}
-
-.overdue-label {
-  color: var(--danger);
-
-  font-size: 11px;
-  font-weight: 700;
-}
-
-
-/* ==============================
-   TODO操作ボタン
-============================== */
-
-.todo-actions {
-  display: flex;
-  align-items: center;
-
-  gap: 5px;
-
-  flex: 0 0 auto;
-}
-
-.small-button {
-  min-width: 30px;
-  min-height: 30px;
-
-  padding: 4px 7px;
-
-  border: 1px solid var(--border);
-  border-radius: 7px;
-
-  background: var(--surface-secondary);
-  color: var(--text);
-
+.todo-item-actions button {
+  min-height: 28px;
+  padding: 3px 8px;
   font-size: 12px;
 }
 
-.small-button:hover {
-  border-color: var(--primary);
+.edit-btn {
+  color: var(--primary);
 }
-
-.small-button:disabled {
-  cursor: not-allowed;
-
-  opacity: 0.35;
-}
-
-
-/* ==============================
-   TODOがない場合
-============================== */
 
 .empty-message {
-  padding: 50px 20px;
-
+  grid-column: 1 / -1;
+  padding: 50px 16px;
   border: 1px dashed var(--border);
-  border-radius: 12px;
-
-  color: var(--text-secondary);
-
+  border-radius: 10px;
+  color: var(--muted);
   text-align: center;
 }
 
-
-/* ==============================
-   フッター
-============================== */
-
-.footer {
-  display: flex;
-  justify-content: space-between;
-
-  gap: 12px;
-
-  width: min(1100px, calc(100% - 32px));
-
-  margin: auto;
-
-  padding: 15px 0 25px;
-
-  color: var(--text-secondary);
-
-  font-size: 12px;
-}
-
-
-/* ==============================
-   TODO追加・編集ダイアログ
-============================== */
-
 .todo-dialog {
-  width: min(520px, calc(100% - 28px));
+  width: min(480px, calc(100% - 28px));
   max-height: calc(100% - 32px);
-
   padding: 0;
-
   overflow: auto;
-
   border: 1px solid var(--border);
-  border-radius: 15px;
-
+  border-radius: 12px;
   background: var(--surface);
   color: var(--text);
-
-  box-shadow: var(--shadow);
+  box-shadow: 0 12px 50px rgba(0, 0, 0, 0.25);
 }
 
 .todo-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-
+  background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(2px);
 }
 
@@ -724,124 +307,127 @@ select:focus {
   padding: 22px;
 }
 
-.dialog-header {
+.modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-
+  gap: 12px;
   margin-bottom: 20px;
 }
 
-.dialog-header h2 {
+.modal-header h2 {
   margin: 0;
-
-  font-size: 19px;
+  font-size: 20px;
 }
 
+.icon-btn {
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 23px;
+  line-height: 1;
+}
 
-/* ==============================
-   フォーム
-============================== */
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-
+.form-group {
+  display: grid;
   gap: 7px;
-
   margin-bottom: 15px;
 }
 
-.form-field > label {
+.form-group label {
   font-size: 13px;
   font-weight: 700;
 }
 
-.required {
-  color: var(--danger);
+.form-group small {
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.checkbox-field label {
+.modal-actions {
   display: flex;
   align-items: center;
-
-  gap: 9px;
-
-  cursor: pointer;
-}
-
-.checkbox-field input {
-  width: 18px;
-  min-height: 18px;
-
-  accent-color: var(--success);
-}
-
-
-/* ==============================
-   ダイアログ操作ボタン
-============================== */
-
-.dialog-actions {
+  justify-content: space-between;
+  gap: 10px;
   margin-top: 22px;
 }
 
-.dialog-spacer {
-  flex: 1;
+.modal-actions-right {
+  display: flex;
+  gap: 8px;
 }
 
+footer {
+  padding: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
 
-/* ==============================
-   スマートフォン対応
-============================== */
+footer p {
+  margin: 0;
+}
 
-@media (max-width: 650px) {
-  .header-inner {
-    min-height: 62px;
+footer span {
+  margin-left: 5px;
+}
+
+@media (max-width: 760px) {
+  .header {
+    padding: 14px 16px;
   }
 
-  .header-title h1 {
-    font-size: 18px;
+  .header-inner {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .header-actions {
-    gap: 6px;
+    width: 100%;
   }
 
-  .header-actions .button {
-    padding: 8px 10px;
-
-    font-size: 12px;
+  .header-actions button {
+    flex: 1;
   }
 
-  .control-grid {
-    grid-template-columns: 1fr;
-
-    gap: 0;
-  }
-
-  .dashboard {
+  .toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .todo-item {
-    gap: 9px;
-
-    padding: 13px 11px;
+  .toolbar input[type="search"] {
+    grid-column: 1 / -1;
   }
 
-  .todo-actions {
-    gap: 3px;
+  #theme-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  main {
+    width: calc(100% - 22px);
+    margin-top: 16px;
   }
 
-  .small-button {
-    min-width: 27px;
-    min-height: 28px;
-
-    padding: 3px 5px;
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  .footer {
-    flex-direction: column;
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar input[type="search"],
+  #theme-btn {
+    grid-column: auto;
+  }
+
+  #todo-list-container {
+    grid-template-columns: 1fr;
+  }
+
+  .todo-dialog form {
+    padding: 17px;
   }
 }
